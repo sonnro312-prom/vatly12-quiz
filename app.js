@@ -37,14 +37,54 @@
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") return parsed;
+        if (parsed && typeof parsed === "object") {
+          if (!parsed.mastery) parsed.mastery = {};
+          if (!parsed.bestScores) parsed.bestScores = {};
+          if (!parsed.sessions) parsed.sessions = {};
+          return parsed;
+        }
       } catch (e) {}
     }
-    return { theme: "light", mastery: {}, bestScores: {} };
+    return { theme: "light", mastery: {}, bestScores: {}, sessions: {}, activeSessionKey: null };
   }
 
   function saveProgress() {
     SafeStorage.set(STORAGE_KEY, JSON.stringify(progress));
+  }
+
+  function sessionKey(examId, mode) {
+    return examId ? ("d" + examId + "_" + mode) : null;
+  }
+
+  function saveActiveSession() {
+    var qz = state.quiz;
+    if (!qz || qz.reviewMode || !qz.examId) return;
+    var key = sessionKey(qz.examId, qz.mode);
+    if (!key) return;
+    progress.sessions[key] = {
+      examId: qz.examId,
+      mode: qz.mode,
+      title: qz.title,
+      idx: qz.idx,
+      answers: qz.answers,
+      checked: qz.checked,
+      flags: qz.flags,
+      secondsLeft: qz.secondsLeft,
+      updatedAt: Date.now()
+    };
+    progress.activeSessionKey = key;
+    saveProgress();
+  }
+
+  function clearSession(examId, mode) {
+    var key = sessionKey(examId, mode);
+    if (key && progress.sessions[key]) {
+      delete progress.sessions[key];
+    }
+    if (progress.activeSessionKey === key) {
+      progress.activeSessionKey = null;
+    }
+    saveProgress();
   }
 
   var progress = loadProgress();
@@ -408,6 +448,18 @@
       });
       var best = progress.bestScores[id];
       var bestText = typeof best === "number" ? ("Cao nhất: " + best.toFixed(2).replace(".", ",") + " đ") : "Chưa thi";
+      var pSess = progress.sessions[sessionKey(id, "practice")];
+      var eSess = progress.sessions[sessionKey(id, "exam")];
+      var pCount = pSess ? Object.keys(pSess.answers || {}).length : 0;
+      var eCount = eSess ? Object.keys(eSess.answers || {}).length : 0;
+      var pLabel = pSess ? ("▶️ Tiếp tục (" + pCount + "/28)") : "📖 Luyện tập";
+      var eLabel = eSess ? ("⏱️ Tiếp tục (" + eCount + "/28)") : "⏱️ Thi 50 phút";
+      var resetRow = (pSess || eSess)
+        ? '<div class="exam-draft-row">' +
+            (pSess ? '<button type="button" class="link-btn" data-reset-sess="' + id + '" data-mode="practice">↺ Làm lại Luyện tập</button>' : '<span></span>') +
+            (eSess ? '<button type="button" class="link-btn" data-reset-sess="' + id + '" data-mode="exam">↺ Làm lại Thi thử</button>' : '<span></span>') +
+          "</div>"
+        : "";
       examsHtml +=
         '<div class="exam-card">' +
           '<div class="exam-top">' +
@@ -419,9 +471,10 @@
           "</div>" +
           '<div class="progress-track"><div class="progress-fill" style="width:' + Math.round((exDone / 28) * 100) + '%"></div></div>' +
           '<div class="exam-btns">' +
-            '<button type="button" class="btn btn-primary btn-sm" data-start-exam="' + id + '" data-mode="practice">📖 Luyện tập</button>' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-start-exam="' + id + '" data-mode="exam">⏱️ Thi 50 phút</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-start-exam="' + id + '" data-mode="practice">' + pLabel + "</button>" +
+            '<button type="button" class="btn btn-secondary btn-sm" data-start-exam="' + id + '" data-mode="exam">' + eLabel + "</button>" +
           "</div>" +
+          resetRow +
         "</div>";
     }
 
@@ -471,7 +524,10 @@
           '<p>' + (wrongCount > 0 ? ("Bạn đang có <strong>" + wrongCount + " câu</strong> từng làm sai hoặc thiếu ý. Ôn lại ngay để hết mất điểm oan!") : "Tuyệt vời! Hiện chưa có câu sai nào lưu lại. Hãy làm thử Đề 1 trước nhé.") + "</p>" +
         "</div>" +
         '<button type="button" class="btn btn-secondary btn-full" id="btnDrillWrong" ' + (wrongCount === 0 ? "disabled" : "") + '>🎯 Luyện ngay ' + wrongCount + " câu sai</button>" +
-      "</div>";
+      "</div>" +
+      (doneCount > 0 || Object.keys(progress.sessions || {}).length > 0
+        ? '<div style="text-align:center;margin-top:16px"><button type="button" class="link-btn" id="btnResetAllProgress">🗑️ Xóa toàn bộ tiến độ để học lại từ đầu</button></div>'
+        : "");
 
     document.getElementById("btnGoCards").onclick = function () {
       state.view = "cards";
@@ -493,9 +549,41 @@
         var eid = Number(btn.getAttribute("data-start-exam"));
         var mode = btn.getAttribute("data-mode");
         var ex = DATA.exams[eid];
-        startQuiz({ title: "Đề " + eid + (mode === "exam" ? " · Thi thử 50 phút" : " · Luyện tập"), examId: eid, mode: mode, questions: ex.questions });
+        var saved = progress.sessions[sessionKey(eid, mode)];
+        startQuiz({
+          title: "Đề " + eid + (mode === "exam" ? " · Thi thử 50 phút" : " · Luyện tập"),
+          examId: eid,
+          mode: mode,
+          questions: ex.questions,
+          resume: saved || null
+        });
       };
     });
+
+    appRoot.querySelectorAll("[data-reset-sess]").forEach(function (btn) {
+      btn.onclick = function () {
+        var eid = Number(btn.getAttribute("data-reset-sess"));
+        var mode = btn.getAttribute("data-mode");
+        if (window.confirm("Bạn muốn xóa bài đang làm dở của Đề " + eid + " để làm lại từ câu 1?")) {
+          clearSession(eid, mode);
+          renderHome();
+        }
+      };
+    });
+
+    var btnResetAll = document.getElementById("btnResetAllProgress");
+    if (btnResetAll) {
+      btnResetAll.onclick = function () {
+        if (window.confirm("Xóa toàn bộ tiến độ đã làm, điểm cao nhất và các bài đang làm dở của cả 5 đề?")) {
+          progress.mastery = {};
+          progress.bestScores = {};
+          progress.sessions = {};
+          progress.activeSessionKey = null;
+          saveProgress();
+          renderHome();
+        }
+      };
+    }
   }
 
   // ===== 2. CORE CARDS VIEW =====
@@ -556,28 +644,31 @@
   // ===== 3. QUIZ ENGINE =====
   function startQuiz(opts) {
     stopTimer();
+    var r = opts.resume || null;
     state.quiz = {
       title: opts.title,
       examId: opts.examId,
       mode: opts.mode, // "practice" | "exam" | "wrong"
       reviewMode: false,
       questions: opts.questions,
-      idx: 0,
-      answers: {},
-      checked: {},
-      flags: {},
+      idx: r && typeof r.idx === "number" ? Math.min(r.idx, opts.questions.length - 1) : 0,
+      answers: r && r.answers ? Object.assign({}, r.answers) : {},
+      checked: r && r.checked ? Object.assign({}, r.checked) : {},
+      flags: r && r.flags ? Object.assign({}, r.flags) : {},
       hintOpen: {},
       extraOpen: {},
       inputErr: {},
       showConstants: false,
-      secondsLeft: 50 * 60,
+      secondsLeft: r && typeof r.secondsLeft === "number" && r.secondsLeft > 0 ? r.secondsLeft : (50 * 60),
       timerId: null
     };
+    saveActiveSession();
     if (opts.mode === "exam") {
       state.quiz.timerId = setInterval(function () {
         if (!state.quiz || state.quiz.reviewMode) return;
         state.quiz.secondsLeft--;
         updateTimerDom();
+        if (state.quiz.secondsLeft % 5 === 0) saveActiveSession();
         if (state.quiz.secondsLeft <= 0) {
           finishQuiz(true);
         }
@@ -800,6 +891,7 @@
     // Flag toggle
     document.getElementById("btnFlag").onclick = function () {
       qz.flags[q.id] = !qz.flags[q.id];
+      saveActiveSession();
       renderQuiz();
     };
 
@@ -831,6 +923,7 @@
             var g = gradeQuestion(q, chosen);
             recordMastery(q, g.isFull);
           }
+          saveActiveSession();
           renderQuiz();
         };
       });
@@ -842,6 +935,7 @@
           var arr = Array.isArray(qz.answers[q.id]) ? qz.answers[q.id].slice() : [null, null, null, null];
           arr[idx] = val;
           qz.answers[q.id] = arr;
+          saveActiveSession();
           renderQuiz();
         };
       });
@@ -850,6 +944,7 @@
       if (inp) {
         inp.oninput = function () {
           qz.answers[q.id] = inp.value;
+          saveActiveSession();
           if (qz.inputErr && qz.inputErr[q.id]) {
             delete qz.inputErr[q.id];
             var errEl = appRoot.querySelector(".sa-input-err");
@@ -884,6 +979,7 @@
     var g = gradeQuestion(q, qz.answers[q.id]);
     qz.checked[q.id] = true;
     recordMastery(q, g.isFull);
+    saveActiveSession();
     renderQuiz();
   }
 
@@ -926,9 +1022,9 @@
         (!isLast
           ? '<button type="button" class="btn btn-primary btn-sm" id="btnNextQ">Câu tiếp →</button>'
           : '<button type="button" class="btn btn-accent btn-sm" id="btnSubmitExam">✅ Nộp bài</button>');
-      document.getElementById("btnPrevQ").onclick = function () { if (qz.idx > 0) { qz.idx--; renderQuiz(); window.scrollTo(0, 0); } };
+      document.getElementById("btnPrevQ").onclick = function () { if (qz.idx > 0) { qz.idx--; saveActiveSession(); renderQuiz(); window.scrollTo(0, 0); } };
       if (!isLast) {
-        document.getElementById("btnNextQ").onclick = function () { qz.idx++; renderQuiz(); window.scrollTo(0, 0); };
+        document.getElementById("btnNextQ").onclick = function () { qz.idx++; saveActiveSession(); renderQuiz(); window.scrollTo(0, 0); };
       } else {
         document.getElementById("btnSubmitExam").onclick = function () { finishQuiz(false); };
       }
@@ -945,14 +1041,14 @@
       right.innerHTML =
         '<button type="button" class="btn btn-secondary btn-sm" id="btnSkipQ">' + (isLast ? "Kết thúc →" : "Bỏ qua →") + "</button>";
       document.getElementById("btnSkipQ").onclick = function () {
-        if (!isLast) { qz.idx++; renderQuiz(); window.scrollTo(0, 0); }
+        if (!isLast) { qz.idx++; saveActiveSession(); renderQuiz(); window.scrollTo(0, 0); }
         else finishQuiz(false);
       };
     } else {
       right.innerHTML =
         '<button type="button" class="btn btn-primary btn-sm" id="btnNextQ">' + (isLast ? "📊 Xem kết quả" : "Câu tiếp theo →") + "</button>";
       document.getElementById("btnNextQ").onclick = function () {
-        if (!isLast) { qz.idx++; renderQuiz(); window.scrollTo(0, 0); }
+        if (!isLast) { qz.idx++; saveActiveSession(); renderQuiz(); window.scrollTo(0, 0); }
         else finishQuiz(false);
       };
     }
@@ -1005,6 +1101,7 @@
     body.querySelectorAll("[data-jump]").forEach(function (b) {
       b.onclick = function () {
         qz.idx = Number(b.getAttribute("data-jump"));
+        saveActiveSession();
         closeSheet();
         renderQuiz();
         window.scrollTo(0, 0);
@@ -1055,6 +1152,10 @@
       topicStats[q.topic].max += g.max;
       if (!g.isFull) wrongList.push(q);
     });
+
+    if (qz.examId) {
+      clearSession(qz.examId, qz.mode);
+    }
 
     if (qz.examId && totalMax >= 9.99) {
       var prev = progress.bestScores[qz.examId];
@@ -1193,10 +1294,15 @@
 
   // ===== Header Controls =====
   function handleGoHome() {
-    if (state.view === "quiz" && state.quiz && state.quiz.mode === "exam" && !state.quiz.reviewMode) {
-      if (!window.confirm("Bạn đang thi thử 50 phút và chưa nộp bài. Thoát ra sẽ mất bài đang làm. Bạn chắc chắn muốn về trang chủ?")) {
-        return;
+    if (state.view === "quiz" && state.quiz && !state.quiz.reviewMode) {
+      if (state.quiz.mode === "exam") {
+        if (!window.confirm("Bạn đang thi thử 50 phút. Tiến độ đã được tự động lưu tạm để làm tiếp sau — bạn muốn tạm dừng về trang chủ?")) {
+          return;
+        }
       }
+      saveActiveSession();
+      progress.activeSessionKey = null;
+      saveProgress();
     }
     stopTimer();
     closeSheet();
@@ -1225,7 +1331,23 @@
     if (window.katex) render();
   });
 
-  // Boot
+  // Boot: auto-restore in-progress quiz if browser reloaded / iOS Safari refreshed tab!
   applyTheme(progress.theme || "light");
-  render();
+  if (progress.activeSessionKey && progress.sessions && progress.sessions[progress.activeSessionKey]) {
+    var savedAct = progress.sessions[progress.activeSessionKey];
+    var exAct = DATA.exams[savedAct.examId];
+    if (exAct && exAct.questions) {
+      startQuiz({
+        title: savedAct.title || ("Đề " + savedAct.examId + (savedAct.mode === "exam" ? " · Thi thử 50 phút" : " · Luyện tập")),
+        examId: savedAct.examId,
+        mode: savedAct.mode,
+        questions: exAct.questions,
+        resume: savedAct
+      });
+    } else {
+      render();
+    }
+  } else {
+    render();
+  }
 })();
