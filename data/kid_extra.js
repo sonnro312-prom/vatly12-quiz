@@ -1,0 +1,126 @@
+// Tailored secondary everyday analogies ("Chưa hiểu? Giải thích dễ hơn nữa") for Exams 2-5
+(function () {
+  var EXTRAS = {
+    // ===== ĐỀ 2 =====
+    "d2-p1-c1": "Ví dụ thực tế: đặt 1 kg nước và 1 kg sắt lên cùng một bếp, sắt nóng bỏng tay ngay còn nước mới hơi âm ấm — vì nước có nhiệt dung riêng lớn gấp ~9 lần sắt!",
+    "d2-p1-c2": "Không gian có 3 chiều (ngang, dọc, cao). Trung bình chỉ 1/3 chuyển động hướng thẳng vào 1 bức tường → vì vậy mới có hệ số 1/3 trong công thức áp suất.",
+    "d2-p1-c3": "Giống như một đàn ong nhốt trong hũ thủy tinh: không có thêm con ong nào, nhưng trời nóng làm chúng bay loạn nhanh hơn nên đâm vào thành hũ mạnh và nhiều lần hơn.",
+    "d2-p1-c4": "Cuộn dây điện quấn thành lò xo (ống dây) khi có điện chạy qua sẽ có 1 đầu Bắc, 1 đầu Nam y hệt thanh nam châm thẳng.",
+    "d2-p1-c5": "Dùng quy tắc bàn tay trái: ngón cái chỉ hướng lực từ luôn chĩa VUÔNG GÓC ra khỏi lòng bàn tay (chứa dây dẫn và cảm ứng từ B).",
+    "d2-p1-c6": "Cắt ngang tại cùng một nhiệt độ T: đường V₂ cao hơn (áp suất p₂ lớn hơn). Nhiệt độ như nhau mà áp suất lớn hơn nghĩa là bình V₂ chật hơn → V₂ < V₁.",
+    "d2-p1-c7": "Giống bơm xe đạp bịt đầu vòi: càng đẩy pit-tông vào (V giảm), tay càng thấy nặng (p tăng) — miễn là nhiệt độ giữ không đổi.",
+    "d2-p1-c8": "Vũng nước mưa ngoài sân nắng 35 °C vẫn cạn khô dần (bay hơi ở mặt thoáng), đâu cần nóng tới 100 °C như lúc sôi!",
+    "d2-p1-c9": "Bỏ qua giai đoạn chảy thành nước lỏng mà biến thẳng từ cục cứng (rắn) sang khói (khí) = thăng hoa.",
+    "d2-p1-c10": "Mẹo nhớ không bao giờ nhầm 2 công thức anh em: Áp suất p = (1/3)μmv̄², Động năng W_đ = (3/2)kT (chỉ bậc 1 của T).",
+    "d2-p1-c12": "Giống hai bình thông nhau đã ngang mực nước thì nước không chảy qua lại nữa — hai vật bằng nhiệt độ thì nhiệt ngừng truyền.",
+    "d2-p1-c13": "Giống hai người cùng để dành thêm 100 nghìn vào ví: người (1) phải chi thêm 40 nghìn tiền xe (sinh công đẩy pit-tông) nên phải xin tổng 140 nghìn, còn người (2) ngồi yên chỉ cần xin 100 nghìn!",
+    "d2-p1-c14": "Cả hai cùng ăn 1000 J và cùng nóng thêm 10 °C. Vật M nặng 2 kg còn vật N nặng 1 kg → rõ ràng mỗi 1 kg của M chỉ cần một nửa nhiệt so với mỗi 1 kg của N (c_M < c_N).",
+    "d2-p1-c15": "Khí lí tưởng xác định: nóng lên (T tăng) là chắc chắn nội năng U tăng!",
+    "d2-p1-c16": "Trong két nước ô tô, nước luân chuyển hút nhiệt từ máy nóng rồi ra quạt tản nhiệt — chính nhờ nhiệt dung riêng lớn 4200 J/(kg·K).",
+    "d2-p1-c17": "Nhiệt độ quyết định CHIỀU truyền nhiệt (từ cao xuống thấp); còn nội năng lớn hay nhỏ còn phụ thuộc vật to hay nhỏ.",
+    "d2-p1-c18": "Đun nồi nước đầy (m lớn) và đun cho thật sôi (ΔT lớn) đương nhiên tốn nhiều gas (Q lớn) hơn đun 1 cốc nước âm ấm.",
+    "d2-p2-c1": "Nhớ phân biệt 2 từ: \"Nội năng\" là tiền ĐANG CÓ trong vật (tăng/giảm được); \"Nhiệt lượng\" là tiền ĐƯỢC CHUYỂN từ vật nóng sang vật lạnh.",
+    "d2-p2-c2": "Thí nghiệm khoa học muốn kết luận chung cho \"thay đổi thể tích\" (gồm cả nén và giãn) thì phải thử nhiều lần và cả hai chiều nén/giãn.",
+    "d2-p2-c3": "Lúc đầu nước nguội nên nhiệt vào > nhiệt ra → nước nóng dần lên. Nóng tới mức nhiệt thoát ra bằng đúng công suất điện P thì nhiệt độ đứng yên mãi ở t.",
+    "d2-p2-c4": "Đường thẳng qua gốc O là y = a·x (tỉ lệ thuận). Còn p = 19/V (tỉ lệ nghịch) khi vẽ lên giấy luôn là đường cong trượt dốc (hyperbol).",
+    "d2-p3-c1": "Nhớ quy tắc vàng của nước: 1 lít nước tinh khiết nặng đúng 1 kg. Vậy 4,5 lít = 4,5 kg, đun từ 20 lên 100 °C là tăng 80 độ.",
+
+    // ===== ĐỀ 3 =====
+    "d3-p1-c2": "Giống mua m kg gạo, mỗi kg giá L đồng → tổng số tiền Q = m × L.",
+    "d3-p1-c3": "Hạt trong viên sắt nắm chặt tay nhau nên viên sắt không tự chảy ra như nước hay bay mất như khí.",
+    "d3-p1-c4": "Chất rắn: xếp hàng chặt, đứng tại chỗ rung. Chất lỏng: trượt qua nhau. Chất khí: chạy tự do hỗn loạn khắp bình.",
+    "d3-p1-c5": "Bình sơn là vỏ kim loại cứng (V cố định), kín (N cố định). Nóng lên chỉ làm 1 thứ đổi ở cấp hạt: tốc độ chạy tăng vọt!",
+    "d3-p1-c6": "Trong ΔU = A + Q, vì bình không phồng/xẹp nên A = 0, còn lại đúng ΔU = Q.",
+    "d3-p1-c7": "Nhớ công thức hình ảnh: U = Động năng (nhiệt độ) + Thế năng (khoảng cách/thể tích).",
+    "d3-p1-c8": "Có 2 cách làm vật nóng lên: (1) hơ lên lửa (truyền nhiệt) và (2) cọ xát/đập búa (thực hiện công). Cọ bàn gỗ là thực hiện công!",
+    "d3-p1-c9": "Trên đồ thị V–T (Kelvin): V = (nR/p)·T có dạng y = a·x nên kéo dài luôn đi qua gốc O(0,0).",
+    "d3-p1-c10": "Lạnh hơn → hạt \"buồn ngủ\" chạy chậm lại → động năng trung bình W_đ = (3/2)kT giảm theo T.",
+    "d3-p1-c11": "Boyle = đẳng nhiệt (p·V = const); Charles = đẳng áp (V/T = const).",
+    "d3-p1-c12": "Nhiệt chỉ chảy 1 chiều từ nóng sang lạnh. X tụt từ 80 °C xuống 50 °C nghĩa là X nóng hơn Y và đã truyền nhiệt cho Y.",
+    "d3-p1-c13": "Trời nồm có độ ẩm không khí gần 100%. Gió ẩm thổi vào nhà gặp nền gạch lạnh hơn → hơi nước lập tức ngưng tụ thành vũng nước.",
+    "d3-p1-c15": "Cùng đổ 1 lượng nhiệt như nhau: vật nào tăng nhiệt độ ÍT hơn (B chỉ tăng bằng 1/3 của A) thì vật đó có nhiệt dung C LỚN gấp 3 lần.",
+    "d3-p1-c16": "X và Z nằm chung trên đường cong (C) nên T_X = T_Z. Điểm Y nằm hẳn ra phía trên-phải của đường cong nên Y nóng hơn cả X và Z.",
+    "d3-p1-c17": "Trong pV = NkT, khi N cố định và T cố định thì p·V không đổi; nhân thêm số cố định N thì p·V·N dĩ nhiên vẫn không đổi.",
+    "d3-p1-c18": "Đọc từng cạnh tam giác: m→n thẳng đứng (V không đổi → A = 0); n→p kéo dài qua gốc O (đẳng áp); p→m ngang (T không đổi, V giảm → bị nén, nhận công, tỏa nhiệt).",
+    "d3-p2-c1": "Đang sôi ở 100 °C: nhiệt kế đứng yên (động năng không đổi), nhưng nước biến dần thành hơi (khoảng cách hạt tăng vọt → thế năng và nội năng tăng mạnh).",
+    "d3-p2-c2": "Thí nghiệm I (đẳng tích): nhiệt chỉ để tăng nội năng. Thí nghiệm II (đẳng áp): nhiệt vừa tăng nội năng y hệt, vừa đẩy pit-tông → tốn nhiều nhiệt hơn.",
+    "d3-p2-c3": "Nhiệt nóng chảy riêng λ giống \"đơn giá 1 kg\": mua 1 kg hay 5 kg thì đơn giá 1 kg vẫn y nguyên!",
+    "d3-p2-c4": "Nếu hạt đập tường rồi dừng lại thì khí sẽ rơi hết xuống đáy bình mất! Thực tế chúng nảy bật lại đàn hồi giữ nguyên tốc độ.",
+    "d3-p3-c1": "Bước 1: trả phí tan đá (66 800 J). Bước 2: còn thừa 16 800 J mới làm 0,2 kg nước nóng từ 0 °C lên 20 °C.",
+    "d3-p3-c2": "3 phút 20 giây = 180 + 20 = 200 giây. Ấm 1500 W chạy 200 giây phát 300 000 J, làm bay hơi 0,15 kg → mỗi 1 kg cần 2 000 000 J = 2 MJ.",
+    "d3-p3-c3": "Thử ngược lại cho chắc: V₁ = 4 lít, p₁ = 2 atm → p₁V₁ = 8. Khi p₂ = 8 atm thì V₂ = 1 lít. Đúng là thể tích giảm 4 − 1 = 3 lít!",
+    "d3-p3-c4": "Khối lượng 12 g không đổi; khi ρ = 1,2 g/lít thì thể tích đã nở thành 12/1,2 = 10 lít (tăng 2,5 lần so với 4 lít ban đầu) → T tăng 2,5 lần!",
+    "d3-p3-c5": "Nhiệt dung C (chữ C hoa) = nhiệt cần để cả cái bình nóng thêm 1 độ. Nóng thêm 0,4 độ hết 528 J → nóng thêm 1 độ hết 528/0,4 = 1320 J.",
+    "d3-p3-c6": "Mỗi lần cục sắt 2 kg rơi 5 m mất 100 J thế năng, 60% biến thành nhiệt = 60 J. Để đủ 1200 J cần 1200/60 = 20 lần thả.",
+
+    // ===== ĐỀ 4 =====
+    "d4-p1-c1": "Nhớ nhanh 3 thể: Rắn (rất gần, rất chặt) – Lỏng (gần, vừa) – Khí (rất xa, liên kết rất yếu).",
+    "d4-p1-c2": "Một khối khí \"xác định\" là khối lượng m đã chốt từ đầu, chỉ có 3 thông số (p, V, T) thay đổi để mô tả trạng thái.",
+    "d4-p1-c3": "Bác sĩ Brown soi kính hiển vi thấy hạt phấn hoa trong nước cứ rung lắc ngoằn ngoèo — bằng chứng các phân tử nước đang chuyển động không ngừng!",
+    "d4-p1-c4": "Cục nước đá đang tan luôn giữ 0 °C, thiếc đang tan luôn giữ 232 °C — nhiệt độ đứng yên trong suốt thời gian nóng chảy.",
+    "d4-p1-c5": "Q = λ·m → λ = Q/m → Jun chia kilôgam (J/kg).",
+    "d4-p1-c6": "Nhớ ví tiền ΔU = A + Q: không có A (không sinh/nhận công), Q > 0 là được nhận nhiệt.",
+    "d4-p1-c7": "Nhận công (A > 0) + Nhận nhiệt (Q > 0) → tổng A + Q chắc chắn dương → nội năng tăng!",
+    "d4-p1-c8": "Luôn kiểm đủ 2 cụm từ vàng cho nhiệt dung RIÊNG: \"1 kg chất đó\" và \"tăng thêm 1 °C (hoặc 1 K)\".",
+    "d4-p1-c9": "Cùng 1 kg, cùng tăng 1 °C: nước cần 4200 J, nhôm chỉ cần 880 J — sự khác biệt đó chính là nhiệt dung riêng c.",
+    "d4-p1-c10": "AB là lỏng đang nguội từ 80 xuống 70 °C; BC nằm ngang ở 70 °C là lúc đông đặc; CD là rắn nguội tiếp dưới 70 °C.",
+    "d4-p1-c11": "Chất rắn vô định hình (như nhựa, thủy tinh) không có đoạn nằm ngang; có đoạn nằm ngang BC rõ rệt → chắc chắn là chất rắn kết tinh.",
+    "d4-p1-c12": "Mỗi hạt va chạm rất nhẹ, nhưng hàng tỉ tỉ hạt đập liên tục vào từng cm² thành bình tạo thành áp suất rất lớn.",
+    "d4-p1-c13": "Bình chứa 2 mol khí sẽ có pV/T lớn gấp đôi bình chứa 1 mol khí → hằng số nR phụ thuộc khối lượng m và loại khí (M).",
+    "d4-p1-c14": "Mật độ = số hạt / thể tích. Bình kín (số hạt không đổi) và đẳng tích (thể tích không đổi) → mật độ không đổi.",
+    "d4-p1-c15": "T tăng gấp 2 → V phồng gấp 2 → cùng số hạt mà trải ra gấp đôi chỗ nên mật độ giảm còn 1/2.",
+    "d4-p1-c16": "Nội năng = tiền trong ví; Nhiệt lượng = số tiền vừa được chuyển từ vật nóng sang vật lạnh.",
+    "d4-p1-c17": "Thử ngay: từ 10 °C lên 20 °C (độ C tăng gấp đôi) nhưng Kelvin chỉ từ 283 K lên 293 K (tăng có 3,5%), nên V KHÔNG tỉ lệ với °C!",
+    "d4-p1-c18": "Ví dụ: 1 cốc nước 30 °C thả vào 1 bể nước cũng 30 °C → chẳng có bên nào nóng lên hay nguội đi cả.",
+    "d4-p2-c1": "Đèn cồn cấp 200 J nhưng bay ra ngoài mất 40% (80 J), khí chỉ nhận 120 J. Khí dùng 40 J đẩy pit-tông (A = −40 J), còn dư 80 J làm tăng nội năng.",
+    "d4-p2-c2": "Thiếc đang nóng chảy mới tan 1/2 cục: cả cục 400 g đều phải nóng từ 32 lên 232 °C, nhưng chỉ có 200 g lấy thêm nhiệt nóng chảy λ!",
+    "d4-p2-c3": "Trong công thức p = μkT: áp suất chỉ phụ thuộc mật độ hạt μ và nhiệt độ T, hoàn toàn không có mặt kích thước phân tử.",
+    "d4-p2-c4": "Trong thí nghiệm Charles, đường thẳng V–t(°C) cắt trục hoành ở −273 °C. Chỉ khi vẽ theo Kelvin (V–T) mới kéo dài qua gốc O(0,0).",
+    "d4-p3-c1": "Mẹo nhanh: ΔV/V₁ = ΔT/T₁ = (127 − 27)/(27 + 273) = 100/300 = 1/3 ≈ 33,3%.",
+    "d4-p3-c3": "Ở (1): p₁V₁/T₁. Ở (3): V₃ = 2V₁, T₃ = 4T₁ → p₃ = p₁·(4/2) = 2p₁ = 202 kPa.",
+    "d4-p3-c4": "Trên đồ thị công suất – thời gian, nhiệt lượng nhận được chính là diện tích hình chữ nhật đáy 40 s (từ 60 đến 100 s), cao 168 W.",
+    "d4-p3-c5": "5 phút = 300 giây, chia làm 2 khúc: 60 giây đầu công suất tăng đều (trung bình 126 W → 7560 J), 240 giây sau giữ 168 W (40 320 J).",
+    "d4-p3-c6": "Ban đầu cột khí dài 51 cm, thủy ngân 4 cm, còn trống 2 cm ở miệng ống (51 + 4 + 2 = 57 cm). Khi bơm thêm 5 cm thủy ngân, khí bị ép tụt xuống còn 48 cm và thủy ngân đầy vừa khít miệng ống (48 + 9 = 57 cm)!",
+
+    // ===== ĐỀ 5 =====
+    "d5-p1-c1": "Mẹo phân biệt: Ngưng TỤ (tụ giọt nước: khí → lỏng); Ngưng KẾT (kết thành băng cứng: khí → rắn).",
+    "d5-p1-c2": "Mỗi 1 kg lỏng hóa hơi cần L Jun → m kg cần m·L Jun.",
+    "d5-p1-c3": "Áp suất hơi tăng (750 → 760) và khí lạnh đi (300 K → 273 K): cả hai đều làm khí co nhỏ lại từ 40 cm³ xuống 35,9 cm³!",
+    "d5-p1-c4": "Hạt chạy nhanh hơn thì vừa đập MẠNH hơn, vừa quay lại đập vào thành bình THƯỜNG XUYÊN hơn.",
+    "d5-p1-c5": "Nhiệt chỉ truyền khi có chênh lệch nhiệt độ; hết truyền nhiệt ↔ nhiệt độ bằng nhau.",
+    "d5-p1-c6": "Vì ρ = m/V, thay V = m/ρ vào pV/T = const sẽ ra p/(ρT) = const.",
+    "d5-p1-c7": "L = Q/m → đơn vị là Jun trên kilôgam (J/kg).",
+    "d5-p1-c8": "Ví tiền khí nhận +28 J (bị nén) rồi chi ra −16 J (tỏa nhiệt) → lời ròng +12 J (nội năng tăng 12 J).",
+    "d5-p1-c9": "Hạt đứng gần quá thì đẩy nhau ra, xa vừa phải thì hút nhau lại — luôn có ĐỒNG THỜI cả lực hút lẫn lực đẩy.",
+    "d5-p1-c10": "Nhìn từng hình: H₁ (đẳng nhiệt pV=const), H₃ (đẳng tích V=const), H₄ (đẳng áp p=const, đường nằm ngang).",
+    "d5-p1-c11": "Động năng trung bình W_đ = (3/2)kT — chỉ nhìn vào nhiệt độ T là biết ngay!",
+    "d5-p1-c12": "Ghế hạ xuống = pít-tông nén cột khí bên trong (nhận công A > 0). Không trao đổi nhiệt (Q = 0) → ΔU = A > 0 (nội năng tăng).",
+    "d5-p1-c13": "Bóp thể tích nhỏ lại 2 lần thì áp suất tăng 2 lần → tỉ lệ nghịch bậc nhất (không có bình phương).",
+    "d5-p1-c14": "Nước sôi sùng sục bọt khí nổi từ đáy nồi lên (cả trong lòng chất lỏng); chỉ có sự bay hơi mới xảy ra riêng ở mặt thoáng.",
+    "d5-p1-c15": "Cẩn thận: động năng + thế năng của CẢ VẬT (đang chạy/ở trên cao) là CƠ năng; của các PHÂN TỬ bên trong mới là NỘI năng.",
+    "d5-p1-c16": "Đun hóa hơi 2 kg nước tốn gấp đôi 1 kg nước (phụ thuộc m), và hóa hơi nước tốn nhiệt khác cồn (phụ thuộc bản chất L).",
+    "d5-p1-c17": "Nước nóng thêm 15 °C cũng chính là nóng thêm 15 K — vì kích thước 1 vạch chia trên hai thước hoàn toàn bằng nhau!",
+    "d5-p1-c18": "Sáp thơm rắn nhỏ dần rồi biến mất thành hương thơm trong không khí mà không chảy thành nước → thăng hoa.",
+    "d5-p2-c1": "Kiểm tra số mol: 87 g NaN₃ (M = 65) ≈ 1,3385 mol → nhân 3/2 ra ≈ 2,008 mol N₂ → nhân 24 lít/mol ≈ 48 lít!",
+    "d5-p2-c2": "Nhìn đồ thị: phút 0 ở 27 °C, phút 5 ở 127 °C, phút 10 ở 227 °C, phút 15 ở 327 °C (điểm B) → rất đều: mỗi phút tăng đúng 20 °C!",
+    "d5-p2-c3": "Cốc rỗng 5 g. Sau 5 phút tắt điện cân 7 g → đá tự tan 2 g. Sau 5 phút bật điện cân 25 g → tổng tan thêm 18 g (2 g tự tan + 16 g do điện).",
+    "d5-p2-c4": "Cạnh dưới P→Q (giãn nở) ở áp suất thấp p₀ sinh công p₀·2V₀; cạnh trên R→S (bị nén) ở áp suất cao 2p₀ nhận công 2p₀·2V₀ → cả vòng khí NHẬN công ròng 2p₀V₀!",
+    "d5-p3-c1": "5 × 2,26 = 11,3. Vì 11,3·10⁶ = 113·10⁵ nên x = 113!",
+    "d5-p3-c2": "Từ đồ thị: bắt đầu ở 25 °C, sau 4 phút (240 s) đường nằm ngang nghĩa là đã sôi (100 °C). Hiệu suất 100% − 18,4% = 81,6%.",
+    "d5-p3-c3": "Thử lại: 2,5 lít nước 100 °C nguội 60 độ nhả ra 2,5×60 = 150 phần nhiệt; 7,5 lít nước 20 °C ấm 20 độ nhận 7,5×20 = 150 phần nhiệt — khớp 100%!",
+    "d5-p3-c4": "Ban đầu 47 + 273 = 320 K. Thể tích giảm 10 lần nhưng áp suất tăng 14 lần → T₂ = 320 × 14 / 10 = 448 K → 448 − 273 = 175 °C.",
+    "d5-p3-c5": "pV = 1,5·10⁵ × 2,4·10⁻³ = 360 J; RT = 8,31 × 320 = 2659,2 → n = 360 / 2659,2 ≈ 0,1354 → làm tròn hàng phần trăm là 0,14 mol.",
+    "d5-p3-c6": "Thử lại: T₁ = 290,9 K (≈ 18 °C), tăng thêm 10% thành 290,9 × 1,1 = 320 K (= 47 °C) — khớp tuyệt đối!"
+  };
+
+  var exams = (window.QUIZ_DATA && window.QUIZ_DATA.exams) || {};
+  for (var id = 2; id <= 5; id++) {
+    var ex = exams[id];
+    if (!ex || !ex.questions) continue;
+    ex.questions.forEach(function (q) {
+      if (EXTRAS[q.id] && (!q.explain.kid_extra || !q.explain.kid_extra.trim())) {
+        q.explain.kid_extra = EXTRAS[q.id];
+      }
+    });
+  }
+})();

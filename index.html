@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vật Lý 12 · Ôn Cấp Tốc Cuối Kì 1 (5 Đề)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand" id="btnHomeLogo" aria-label="Về trang chủ">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <path d="M9 9h6"/><path d="M9 13h4"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title" style="display:block">Vật Lý 12 · Ôn Cấp Tốc</span>
+          <span class="brand-sub" style="display:block">5 Đề Cuối Kì 1 · Giải thích dễ hiểu</span>
+        </span>
+      </button>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btnTheme" aria-label="Đổi giao diện sáng tối" title="Đổi sáng / tối">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appRoot" class="container" aria-live="polite"></main>
+
+  <!-- Sticky Bottom Bar (shown only in quiz/review view) -->
+  <div id="stickyBar" class="sticky-bar hidden">
+    <div class="sticky-inner">
+      <div class="sticky-left">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnOpenSheet">📋 <span id="sheetCountText">1/28</span></button>
+        <button type="button" class="btn btn-soft btn-sm hidden" id="btnFormulaHint">💡 Gợi ý</button>
+      </div>
+      <div class="sticky-right" id="stickyRight"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: 28-Question Navigator -->
+  <div id="sheetBackdrop" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Danh sách câu hỏi">
+    <div class="sheet" id="sheetPanel">
+      <div class="sheet-head">
+        <h3 id="sheetTitle">Danh sách câu hỏi</h3>
+        <button type="button" class="icon-btn" id="btnCloseSheet" aria-label="Đóng danh sách">✕</button>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox Image Zoom -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Phóng to hình ảnh">
+    <div class="lb-toolbar">
+      <span style="font-weight:700;font-size:14px;white-space:nowrap">🔍 Phóng to</span>
+      <div class="lb-btns">
+        <button type="button" class="lb-btn" id="lbZoomOut" aria-label="Thu nhỏ">−</button>
+        <button type="button" class="lb-btn" id="lbZoomReset" aria-label="Mặc định">100%</button>
+        <button type="button" class="lb-btn" id="lbZoomIn" aria-label="Phóng to">+</button>
+        <button type="button" class="lb-btn" id="lbClose" aria-label="Đóng">✕</button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lbStage">
+      <img id="lbImg" src="" alt="Hình phóng to">
+    </div>
+  </div>
+
+  <!-- In-page Cheat Sheet Overlay (fallback if popup blocked in iframe/Safari) -->
+  <div id="cheatModal" class="cheat-modal hidden" role="dialog" aria-modal="true" aria-label="Sổ tay 1 trang">
+    <div class="cheat-modal-bar">
+      <strong style="font-size:15px">📄 Sổ tay 1 trang · Vật Lý 12</strong>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn btn-primary btn-sm" id="btnCheatPrint">🖨️ In / PDF</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCheatClose">✕ Đóng</button>
+      </div>
+    </div>
+    <iframe id="cheatFrame" class="cheat-modal-frame" title="Sổ tay 1 trang"></iframe>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="data/helpers.js"></script>
+  <script src="data/core_cards.js"></script>
+  <script src="data/de1.js"></script>
+  <script src="data/de2.js"></script>
+  <script src="data/de3.js"></script>
+  <script src="data/de4.js"></script>
+  <script src="data/de5.js"></script>
+  <script src="data/kid_extra.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

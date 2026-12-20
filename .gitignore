@@ -1,0 +1,5 @@
+qa_screenshots/
+*.py
+quiz-vatly12-standalone.html
+.DS_Store
+Thumbs.db

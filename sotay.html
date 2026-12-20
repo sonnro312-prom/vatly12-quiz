@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sổ Tay 1 Trang · Vật Lý 12 Cuối Kì 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FBF7F0;
+      --surface: #FFFFFF;
+      --text: #1F2937;
+      --muted: #57534E;
+      --primary: #0F766E;
+      --primary-soft: #E6F4F1;
+      --warn-bg: #FEF3C7;
+      --warn-text: #92400E;
+      --warn-border: #F59E0B;
+      --border: #E5E0D8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Be Vietnam Pro", system-ui, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #FFFFFF; }
+    .btn-sec { background: var(--bg); color: var(--text); border-color: var(--border); }
+    .sheet {
+      max-width: 960px;
+      margin: 16px auto 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+    .sheet-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sheet-title h1 { margin: 0; font-size: 20px; color: var(--primary); }
+    .sheet-title span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: 1.15fr 0.85fr; }
+    }
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      break-inside: avoid;
+    }
+    .box h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 540px) {
+      .formula-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .f-chip {
+      background: var(--primary-soft);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+    .f-chip b { display: block; color: var(--primary); margin-bottom: 2px; }
+    .traps {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .traps h2 { color: var(--warn-text); }
+    ol, ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; }
+    th { background: var(--bg); }
+    @media print {
+      body { background: #FFFFFF; font-size: 11px; line-height: 1.38; }
+      .toolbar { display: none; }
+      .sheet { margin: 0; border: none; border-radius: 0; padding: 0; max-width: none; }
+      .grid { grid-template-columns: 1.15fr 0.85fr; gap: 10px; }
+      .formula-grid { grid-template-columns: 1fr 1fr; }
+      .box { padding: 8px 10px; margin-bottom: 8px; }
+      @page { margin: 10mm; size: A4; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a class="btn btn-sec" id="btnBackQuiz" href="index.html">← Quay lại Quiz</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ In / Lưu PDF (1–2 trang A4)</button>
+  </div>
+
+  <div class="sheet">
+    <div class="sheet-title">
+      <h1>SỔ TAY CẤP TỐC · VẬT LÝ 12 CUỐI KÌ 1</h1>
+      <span>Hằng số: π = 3,14 · T(K) = t(°C) + 273 · R = 8,31 J/(mol·K) · N<sub>A</sub> = 6,02·10<sup>23</sup></span>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="box">
+          <h2>1. Bảng công thức bắt buộc nhớ</h2>
+          <div class="formula-grid">
+            <div class="f-chip"><b>Đổi nhiệt độ</b>T(K) = t(°C) + 273; ΔT = Δt</div>
+            <div class="f-chip"><b>Định luật I NĐLH</b>ΔU = A + Q (nhận +, cho −)</div>
+            <div class="f-chip"><b>Làm nóng / nguội</b>Q = m·c·Δt = C·Δt</div>
+            <div class="f-chip"><b>Nóng chảy / Hóa hơi</b>Q = λ·m &nbsp;|&nbsp; Q = L·m</div>
+            <div class="f-chip"><b>Hiệu suất & Công suất</b>H = Q<sub>ích</sub>/Q<sub>tp</sub> &nbsp;|&nbsp; Q = P·t = U·I·t</div>
+            <div class="f-chip"><b>Số phân tử</b>N = n·N<sub>A</sub> = (m/M)·N<sub>A</sub></div>
+            <div class="f-chip"><b>Đẳng nhiệt (Boyle)</b>p₁V₁ = p₂V₂ (T const)</div>
+            <div class="f-chip"><b>Đẳng áp (Charles)</b>V₁/T₁ = V₂/T₂ (p const)</div>
+            <div class="f-chip"><b>Đẳng tích / Trạng thái</b>p₁/T₁ = p₂/T₂ &nbsp;|&nbsp; pV = nRT</div>
+            <div class="f-chip"><b>Động học khí</b>p = ⅓·μ·m·v̄² &nbsp;|&nbsp; W<sub>đ</sub> = (3/2)kT</div>
+            <div class="f-chip"><b>Khối lượng riêng khí</b>p/(ρT) = const</div>
+            <div class="f-chip"><b>Từ trường & Lực từ</b>F = B·I·l·sinα (F ⊥ dây &amp; B)</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <h2>2. Bản đồ chuyển thể &amp; 3 thể vật chất</h2>
+          <ul>
+            <li><b>Rắn</b> (xếp hàng, nắm chặt) → <b>Lỏng</b> (chen chúc) → <b>Khí</b> (chạy loạn, lực liên kết rất yếu).</li>
+            <li><b>NHẬN nhiệt:</b> Nóng chảy (rắn→lỏng), Hóa hơi (lỏng→khí), Thăng hoa (rắn→khí: đá khô, sáp thơm).</li>
+            <li><b>TỎA nhiệt:</b> Đông đặc (lỏng→rắn), Ngưng tụ (khí→lỏng: tường đổ mồ hôi), Ngưng kết (khí→rắn: sương muối).</li>
+            <li><b>Bay hơi</b> chỉ ở mặt thoáng (mọi nhiệt độ). <b>Sôi</b> cả trong lòng chất lỏng (ở nhiệt độ sôi).</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h2>3. Từ điển ký hiệu &amp; Đổi đơn vị nhanh</h2>
+          <table id="dictTable">
+            <thead><tr><th>Ký hiệu</th><th>Nghĩa bình dân</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="box traps">
+          <h2>⚠️ 15 BẪY HAY MẮC NHẤT TRONG 5 ĐỀ</h2>
+          <ol id="trapsList"></ol>
+        </div>
+
+        <div class="box">
+          <h2>4. Thang chấm điểm chuẩn 2025 (10 điểm)</h2>
+          <ul>
+            <li><b>Phần I (18 câu):</b> 0,25 điểm / câu (tối đa 4,5 điểm).</li>
+            <li><b>Phần II (4 câu Đúng/Sai):</b> mỗi câu đúng 1 ý = 0,1đ · 2 ý = 0,25đ · 3 ý = 0,5đ · 4 ý = 1,0đ (tối đa 4,0 điểm).</li>
+            <li><b>Phần III (6 câu trả lời ngắn):</b> 0,25 điểm / câu (tối đa 1,5 điểm).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/core_cards.js"></script>
+  <script>
+    (function () {
+      var back = document.getElementById("btnBackQuiz");
+      if (back) {
+        back.addEventListener("click", function (e) {
+          if (window.opener) {
+            e.preventDefault();
+            window.close();
+          }
+        });
+      }
+      var d = window.QUIZ_DATA || {};
+      var tbody = document.querySelector("#dictTable tbody");
+      (d.symbolDict || []).forEach(function (item) {
+        var tr = document.createElement("tr");
+        var td1 = document.createElement("td");
+        var b = document.createElement("b");
+        b.textContent = item.sym;
+        td1.appendChild(b);
+        var td2 = document.createElement("td");
+        td2.textContent = item.meaning;
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        tbody.appendChild(tr);
+      });
+      var ol = document.getElementById("trapsList");
+      (d.cheatTraps || []).forEach(function (t) {
+        var li = document.createElement("li");
+        li.textContent = t;
+        ol.appendChild(li);
+      });
+    })();
+  </script>
+</body>
+</html>
