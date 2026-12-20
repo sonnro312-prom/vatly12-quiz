@@ -1026,7 +1026,7 @@
       if (!isLast) {
         document.getElementById("btnNextQ").onclick = function () { qz.idx++; saveActiveSession(); renderQuiz(); window.scrollTo(0, 0); };
       } else {
-        document.getElementById("btnSubmitExam").onclick = function () { finishQuiz(false); };
+        document.getElementById("btnSubmitExam").onclick = function () { requestSubmitExam(); };
       }
       return;
     }
@@ -1108,7 +1108,13 @@
       };
     });
     var subBtn = document.getElementById("btnSheetSubmit");
-    if (subBtn) subBtn.onclick = function () { closeSheet(); finishQuiz(false); };
+    if (subBtn) {
+      subBtn.onclick = function () {
+        closeSheet();
+        if (isExamLive) requestSubmitExam();
+        else finishQuiz(false);
+      };
+    }
     sheetBackdrop.classList.remove("hidden");
   }
 
@@ -1120,11 +1126,110 @@
   document.getElementById("btnCloseSheet").onclick = closeSheet;
   sheetBackdrop.onclick = function (e) { if (e.target === sheetBackdrop) closeSheet(); };
 
+  // ===== Submit Confirmation Modal (Exam Mode) =====
+  var submitModal = document.getElementById("submitModal");
+  var submitModalTitle = document.getElementById("submitModalTitle");
+  var submitModalBody = document.getElementById("submitModalBody");
+  var submitModalActions = document.getElementById("submitModalActions");
+
+  function closeSubmitModal() {
+    if (submitModal) submitModal.classList.add("hidden");
+  }
+
+  var btnCloseSubmitModal = document.getElementById("btnCloseSubmitModal");
+  if (btnCloseSubmitModal) btnCloseSubmitModal.onclick = closeSubmitModal;
+  if (submitModal) {
+    submitModal.onclick = function (e) { if (e.target === submitModal) closeSubmitModal(); };
+  }
+
+  function requestSubmitExam() {
+    var qz = state.quiz;
+    if (!qz) return;
+    var missingByPart = { 1: [], 2: [], 3: [] };
+    var totalMissing = 0;
+    var firstMissingIdx = -1;
+
+    qz.questions.forEach(function (q, idx) {
+      var g = gradeQuestion(q, qz.answers[q.id]);
+      if (!g.isAnswered) {
+        totalMissing++;
+        if (firstMissingIdx === -1) firstMissingIdx = idx;
+        missingByPart[q.part].push({
+          idx: idx,
+          num: q.num,
+          partialText: g.isPartial ? (" (" + g.answeredCount + "/4 ý)") : ""
+        });
+      }
+    });
+
+    if (totalMissing > 0) {
+      submitModalTitle.textContent = "⚠️ Còn " + totalMissing + " câu chưa làm xong!";
+      var groupsHtml = [1, 2, 3].map(function (p) {
+        var list = missingByPart[p];
+        if (!list.length) return "";
+        return (
+          '<div class="missing-group">' +
+            '<div class="missing-group-title">' + partLabel(p) + " (" + list.length + " câu):</div>" +
+            '<div class="missing-chips">' +
+              list.map(function (m) {
+                return '<button type="button" class="missing-chip" data-miss-jump="' + m.idx + '">Câu ' + m.num + m.partialText + "</button>";
+              }).join("") +
+            "</div>" +
+          "</div>"
+        );
+      }).join("");
+
+      submitModalBody.innerHTML =
+        '<p class="missing-intro">Chạm vào từng câu bên dưới để nhảy thẳng tới câu đó làm tiếp, hoặc bấm nộp nếu bạn muốn bỏ qua:</p>' +
+        groupsHtml;
+
+      submitModalActions.innerHTML =
+        '<button type="button" class="btn btn-primary btn-full" id="btnResumeMissing">← Quay lại làm tiếp (tới câu ' + (firstMissingIdx + 1) + ")</button>" +
+        '<button type="button" class="btn btn-secondary btn-full" id="btnForceSubmit">Vẫn nộp bài (bỏ ' + totalMissing + " câu chưa xong)</button>";
+
+      submitModalBody.querySelectorAll("[data-miss-jump]").forEach(function (btn) {
+        btn.onclick = function () {
+          qz.idx = Number(btn.getAttribute("data-miss-jump"));
+          saveActiveSession();
+          closeSubmitModal();
+          renderQuiz();
+          window.scrollTo(0, 0);
+        };
+      });
+      document.getElementById("btnResumeMissing").onclick = function () {
+        qz.idx = firstMissingIdx;
+        saveActiveSession();
+        closeSubmitModal();
+        renderQuiz();
+        window.scrollTo(0, 0);
+      };
+      document.getElementById("btnForceSubmit").onclick = function () {
+        closeSubmitModal();
+        finishQuiz(false);
+      };
+    } else {
+      submitModalTitle.textContent = "✅ Sẵn sàng nộp bài?";
+      submitModalBody.innerHTML =
+        '<p class="missing-intro">Bạn đã trả lời đủ cả <strong>' + qz.questions.length + "/" + qz.questions.length + " câu</strong>. Nộp bài ngay để chấm điểm theo thang 2025 nhé?</p>";
+      submitModalActions.innerHTML =
+        '<button type="button" class="btn btn-primary btn-full" id="btnForceSubmit">✅ Nộp bài &amp; Chấm điểm ngay</button>' +
+        '<button type="button" class="btn btn-secondary btn-full" id="btnStayCheck">← Quay lại soát bài</button>';
+      document.getElementById("btnForceSubmit").onclick = function () {
+        closeSubmitModal();
+        finishQuiz(false);
+      };
+      document.getElementById("btnStayCheck").onclick = closeSubmitModal;
+    }
+
+    submitModal.classList.remove("hidden");
+  }
+
   // ===== 4. FINISH & RESULT VIEW =====
   function finishQuiz(autoTimeout) {
     stopTimer();
     closeSheet();
     closeLightbox();
+    closeSubmitModal();
     var qz = state.quiz;
     var isExam = qz.mode === "exam";
     var pScore = { 1: 0, 2: 0, 3: 0 };
@@ -1288,6 +1393,7 @@
     if (e.key === "Escape") {
       closeLightbox();
       closeSheet();
+      closeSubmitModal();
       closeCheatSheetOverlay();
     }
   });
