@@ -32,13 +32,16 @@
     chosen: null,
     // Match
     rounds: [],
+    roundTopics: [],
     roundIdx: 0,
     leftCards: [],
     rightCards: [],
     selLeft: null,
     selRight: null,
     matchedIds: {},
-    mismatchPair: null // { leftId, rightId }
+    mismatchPair: null, // { leftId, rightId }
+    lastFeedback: null, // { kind: "ok"|"warn", pair, leftPair }
+    roundDone: false
   };
 
   function APP() { return window.QUIZ_APP; }
@@ -150,24 +153,26 @@
   function buildMcqItems(src, count) {
     var pool = [];
     var seenQ = {};
-    function pushQ(q, tip) {
+    function pushQ(q) {
       if (!isIndependentTextQuestion(q)) return;
       var key = q.question.slice(0, 60);
       if (seenQ[key]) return;
       seenQ[key] = true;
       var order = shuffle([0, 1, 2, 3]);
+      var kidExp = (q.explain && q.explain.kid) || "";
+      var kw = q.keyword ? ("🔑 Mẹo: " + q.keyword + (kidExp ? " — " : "")) : "";
       pool.push({
         id: q.id,
         question: q.question,
         options: order.map(function (i) { return q.options[i]; }),
         answer: order.indexOf(q.answer),
-        tip: tip || (q.explain && (q.explain.trap || q.explain.kid)) || ""
+        tip: kw + kidExp
       });
     }
 
     if (src === "all" || src === "cram") {
       (DATA().cram60 || []).forEach(function (c) {
-        pushQ(c, c.keyword || (c.explain && c.explain.kid));
+        pushQ(c);
       });
     }
     if (src === "all") {
@@ -185,33 +190,45 @@
       }
       if (pool.length < count) {
         (DATA().cram60 || []).forEach(function (c) {
-          if (pool.length < count + 5) pushQ(c, c.keyword);
+          if (pool.length < count + 5) pushQ(c);
         });
       }
     }
     return shuffle(pool).slice(0, count);
   }
 
-  // Strict conflict-free 3 rounds x 4 pairs builder (no duplicate right or conflictGroup per round)
+  // Topic-grouped, conflict-free 3 rounds x 4 pairs builder (1 coherent topic per round!)
   function buildMatchRounds(src, numRounds, perRound) {
     var allPairs = (DATA().games && DATA().games.matchPairs) || [];
-    var primary = allPairs.filter(function (p) {
+    function isPrimary(p) {
       if (src === "all") return true;
       if (src === "cram") return !!p.cram;
       var eid = Number(src);
       return Array.isArray(p.exams) && p.exams.indexOf(eid) !== -1;
+    }
+
+    var topicIds = [1, 2, 3, 4, 5];
+    var topicBuckets = topicIds.map(function (tid) {
+      var inTopic = allPairs.filter(function (p) { return p.topic === tid; });
+      var prim = shuffle(inTopic.filter(isPrimary));
+      var rest = shuffle(inTopic.filter(function (p) { return !isPrimary(p); }));
+      return { tid: tid, primCount: prim.length, list: prim.concat(rest) };
     });
-    var fallback = allPairs.filter(function (p) { return p.cram; });
-    var orderedCandidates = shuffle(primary).concat(shuffle(fallback)).concat(shuffle(allPairs));
+
+    // Prefer topics with more pairs from the chosen source, shuffle ties for variety
+    topicBuckets = shuffle(topicBuckets).sort(function (a, b) {
+      return b.primCount - a.primCount;
+    });
 
     var usedPairIds = {};
     var rounds = [];
-    for (var r = 0; r < numRounds; r++) {
+    for (var t = 0; t < topicBuckets.length && rounds.length < numRounds; t++) {
+      var candList = topicBuckets[t].list;
       var round = [];
       var usedRight = {};
       var usedCG = {};
-      for (var i = 0; i < orderedCandidates.length && round.length < perRound; i++) {
-        var cand = orderedCandidates[i];
+      for (var i = 0; i < candList.length && round.length < perRound; i++) {
+        var cand = candList[i];
         if (usedPairIds[cand.id]) continue;
         if (usedRight[cand.right]) continue;
         if (usedCG[cand.conflictGroup]) continue;
@@ -220,7 +237,10 @@
         usedCG[cand.conflictGroup] = true;
         round.push(cand);
       }
-      if (round.length === perRound) rounds.push(round);
+      if (round.length === perRound) {
+        round.topicId = topicBuckets[t].tid;
+        rounds.push(round);
+      }
     }
     return rounds;
   }
@@ -256,6 +276,8 @@
     gState.selRight = null;
     gState.matchedIds = {};
     gState.mismatchPair = null;
+    gState.lastFeedback = null;
+    gState.roundDone = false;
   }
 
   function startMatch() {
@@ -347,7 +369,7 @@
             '<span class="game-icon-box" aria-hidden="true">⚡</span>' +
             '<div>' +
               '<h3>Trò chơi 1 · Phản Xạ Siêu Tốc</h3>' +
-              '<p>10 câu ngắn gọn không giới hạn giờ · Chuỗi Combo 🔥 vui tai · Sai dừng lại xem mẹo 1 dòng.</p>' +
+              '<p>10 câu ngắn gọn không giới hạn giờ · Chọn Đúng hay Sai đều hiện giải thích có đầu đuôi ngay bên dưới để hiểu bản chất.</p>' +
             "</div>" +
           "</div>" +
           '<div class="exam-btns">' +
@@ -360,8 +382,8 @@
           '<div class="game-pick-head">' +
             '<span class="game-icon-box accent" aria-hidden="true">🧩</span>' +
             '<div>' +
-              '<h3>Trò chơi 2 · Ghép Đôi Thần Tốc</h3>' +
-              '<p>3 vòng × 4 cặp = 12 cặp Công thức, Đơn vị &amp; Chuyển thể · Ghép 2 cột cực mượt trên điện thoại.</p>' +
+              '<h3>Trò chơi 2 · Ghép Đôi Theo Chủ Đề</h3>' +
+              '<p>3 vòng × 4 cặp gom cùng 1 chủ đề · Ghép xong hiện ngay giải thích "vì sao đi với nhau", chạm lại ô xanh để đọc lại bất cứ lúc nào.</p>' +
             "</div>" +
           "</div>" +
           '<button type="button" class="btn btn-accent btn-full" id="btnStartMatch">🧩 Chơi Ghép Đôi ngay</button>' +
@@ -438,18 +460,19 @@
 
     var feedbackHtml = "";
     if (gState.answered) {
+      var expText = isTf ? item.explain : item.tip;
       if (gState.wasRight) {
         feedbackHtml =
           '<div class="game-fb ok">' +
-            '<span>✓ Chính xác!' + (gState.combo >= 2 ? (" 🔥 Chuỗi ×" + gState.combo + "!") : "") + "</span>" +
-            '<button type="button" class="btn btn-primary btn-sm" id="btnGameNext">Tiếp →</button>' +
+            '<div style="font-weight:800;margin-bottom:4px">✓ Chính xác!' + (gState.combo >= 2 ? (" 🔥 Chuỗi ×" + gState.combo + "!") : "") + "</div>" +
+            (expText ? '<div class="game-fb-exp">🧒 ' + rich(expText) + "</div>" : "") +
+            '<button type="button" class="btn btn-primary btn-full" id="btnGameNext">' + (gState.idx === gState.items.length - 1 ? "Xem kết quả →" : "Câu tiếp theo →") + "</button>" +
           "</div>";
       } else {
-        var tipText = isTf ? item.explain : item.tip;
         feedbackHtml =
           '<div class="game-fb bad">' +
-            '<div style="font-weight:800;margin-bottom:4px">✗ Chưa đúng — nhớ mẹo này nhé:</div>' +
-            '<div style="font-size:14.5px;margin-bottom:10px">' + rich(tipText) + "</div>" +
+            '<div style="font-weight:800;margin-bottom:4px">✗ Chưa đúng — đọc kỹ để nhớ luôn nhé:</div>' +
+            '<div class="game-fb-exp">🧒 ' + rich(expText) + "</div>" +
             '<button type="button" class="btn btn-primary btn-full" id="btnGameNext">' + (gState.idx === gState.items.length - 1 ? "Xem kết quả →" : "Đã hiểu · Câu tiếp →") + "</button>" +
           "</div>";
       }
@@ -495,19 +518,31 @@
       gState.combo++;
       if (gState.combo > gState.bestCombo) gState.bestCombo = gState.combo;
       AUDIO().correct(gState.combo);
-      render();
-      autoNextTimer = setTimeout(advanceSprint, 720);
+      render(); // Stay so learner can read WHY it is right before clicking Next
     } else {
       gState.mistakes++;
       gState.combo = 0;
       AUDIO().wrong();
-      render(); // STOP here until user clicks Next!
+      render(); // Stay until learner clicks Next
     }
   }
 
-  // ===== Game 2: Match Pairs (2 columns, 4 rows, left-or-right first) =====
+  // ===== Game 2: Match Pairs (2 columns, 4 rows, topic-grouped + live explanation) =====
+  function findPairInRound(id) {
+    var pairs = gState.rounds[gState.roundIdx] || [];
+    for (var i = 0; i < pairs.length; i++) {
+      if (pairs[i].id === id) return pairs[i];
+    }
+    return null;
+  }
+
   function renderMatch(root) {
     var esc = APP().escapeHtml;
+    var curRound = gState.rounds[gState.roundIdx] || [];
+    var topicsMap = (DATA().games && DATA().games.topics) || {};
+    var topicId = curRound.topicId || (curRound[0] && curRound[0].topic) || 1;
+    var topicInfo = topicsMap[topicId] || { name: "Ôn tập tổng hợp", intro: "" };
+
     var hudHtml =
       '<div class="game-hud tabular">' +
         '<span class="hud-chip">🧩 ' + gState.score + "/" + gState.total + " cặp</span>" +
@@ -515,17 +550,26 @@
         '<span class="hud-chip" id="gameWatch">⏱ ' + fmtTime(gState.elapsedSec) + "</span>" +
       "</div>";
 
+    var topicHtml =
+      '<div class="match-topic-banner">' +
+        '<div class="match-topic-title">📚 Chủ đề vòng ' + (gState.roundIdx + 1) + "/" + gState.rounds.length + ": " + esc(topicInfo.name) + "</div>" +
+        (topicInfo.intro ? '<div class="match-topic-sub">' + esc(topicInfo.intro) + "</div>" : "") +
+      "</div>";
+
+    var reviewId = (gState.lastFeedback && gState.lastFeedback.kind === "ok" && gState.lastFeedback.pair) ? gState.lastFeedback.pair.id : null;
+
     function renderCol(cards, side) {
       return cards.map(function (c) {
         var matched = !!gState.matchedIds[c.id];
-        var selected = (side === "L" && gState.selLeft === c.id) || (side === "R" && gState.selRight === c.id);
-        var bad = gState.mismatchPair && ((side === "L" && gState.mismatchPair.leftId === c.id) || (side === "R" && gState.mismatchPair.rightId === c.id));
-        var cls = "match-tile" + (matched ? " matched" : bad ? " mismatch" : selected ? " selected" : "");
+        var selected = !matched && ((side === "L" && gState.selLeft === c.id) || (side === "R" && gState.selRight === c.id));
+        var bad = !matched && gState.mismatchPair && ((side === "L" && gState.mismatchPair.leftId === c.id) || (side === "R" && gState.mismatchPair.rightId === c.id));
+        var reviewing = matched && reviewId === c.id;
+        var cls = "match-tile" + (matched ? " matched" : bad ? " mismatch" : selected ? " selected" : "") + (reviewing ? " reviewing" : "");
         var icon = matched ? '<span class="tile-badge" aria-hidden="true">✓</span>'
           : bad ? '<span class="tile-badge" aria-hidden="true">✕</span>'
           : selected ? '<span class="tile-badge" aria-hidden="true">●</span>' : "";
         return (
-          '<button type="button" class="' + cls + '" data-m-side="' + side + '" data-m-id="' + c.id + '" ' + (matched ? "disabled" : "") + ">" +
+          '<button type="button" class="' + cls + '" data-m-side="' + side + '" data-m-id="' + c.id + '">' +
             icon +
             '<span class="tile-text">' + esc(c.text) + "</span>" +
           "</button>"
@@ -533,13 +577,48 @@
       }).join("");
     }
 
+    var explainHtml = "";
+    if (gState.lastFeedback && gState.lastFeedback.kind === "ok" && gState.lastFeedback.pair) {
+      var mp = gState.lastFeedback.pair;
+      explainHtml =
+        '<div class="match-explain-box ok">' +
+          '<div class="match-exp-head">✓ ' + esc(mp.left) + " ↔ " + esc(mp.right) + "</div>" +
+          '<div class="match-exp-body">🧒 ' + esc(mp.why || "") + "</div>" +
+          '<div class="match-exp-tip">Mẹo: Chạm lại bất kỳ ô xanh nào ở trên để đọc lại giải thích.</div>' +
+        "</div>";
+    } else if (gState.lastFeedback && gState.lastFeedback.kind === "warn" && gState.lastFeedback.leftPair) {
+      var lp = gState.lastFeedback.leftPair;
+      explainHtml =
+        '<div class="match-explain-box warn">' +
+          '<div class="match-exp-head">💡 Chưa khớp! Đọc hiểu ý "' + esc(lp.left) + '" để chọn lại:</div>' +
+          '<div class="match-exp-body">🧒 ' + esc(lp.why || "") + "</div>" +
+        "</div>";
+    } else {
+      explainHtml =
+        '<div class="match-explain-box idle">' +
+          '💡 Chạm 1 ô trái và 1 ô phải cùng nghĩa. Ghép xong mỗi cặp sẽ hiện <strong>giải thích có đầu đuôi</strong> ngay tại đây để bạn hiểu bản chất!' +
+        "</div>";
+    }
+
+    var nextRoundHtml = gState.roundDone
+      ? '<div style="margin-top:10px">' +
+          '<button type="button" class="btn btn-primary btn-full" id="btnNextMatchRound">' +
+            (gState.roundIdx < gState.rounds.length - 1
+              ? ("✓ Đã hiểu vòng " + (gState.roundIdx + 1) + " · Sang vòng " + (gState.roundIdx + 2) + "/" + gState.rounds.length + " →")
+              : "🎉 Hoàn thành cả 3 vòng · Xem kết quả →") +
+          "</button>" +
+        "</div>"
+      : "";
+
     root.innerHTML =
       hudHtml +
-      '<p class="match-hint">Chạm 1 ô trái và 1 ô phải tương ứng (chạm lại để hủy chọn):</p>' +
+      topicHtml +
       '<div class="match-board">' +
         '<div class="match-col">' + renderCol(gState.leftCards, "L") + "</div>" +
         '<div class="match-col">' + renderCol(gState.rightCards, "R") + "</div>" +
-      "</div>";
+      "</div>" +
+      explainHtml +
+      nextRoundHtml;
 
     root.querySelectorAll("[data-m-id]").forEach(function (btn) {
       btn.onclick = function () {
@@ -548,10 +627,34 @@
         handleMatchTap(side, id);
       };
     });
+
+    var btnNextR = document.getElementById("btnNextMatchRound");
+    if (btnNextR) {
+      btnNextR.onclick = function () {
+        AUDIO().tap();
+        if (gState.roundIdx < gState.rounds.length - 1) {
+          loadMatchRound(gState.roundIdx + 1);
+          render();
+          window.scrollTo(0, 0);
+        } else {
+          enterVictory();
+        }
+      };
+    }
   }
 
   function handleMatchTap(side, id) {
-    if (gState.matchedIds[id]) return;
+    // Tapping an already matched green tile lets the student re-read its explanation!
+    if (gState.matchedIds[id]) {
+      var revPair = findPairInRound(id);
+      if (revPair) {
+        gState.lastFeedback = { kind: "ok", pair: revPair };
+        AUDIO().tap();
+        render();
+      }
+      return;
+    }
+
     // Cancel any active mismatch shake timer immediately so fast tapping never sticks red!
     if (mismatchTimer) {
       clearTimeout(mismatchTimer);
@@ -585,34 +688,30 @@
 
     // Check pair match!
     if (gState.selLeft === gState.selRight) {
+      var matchedPair = findPairInRound(id);
       gState.matchedIds[id] = true;
       gState.selLeft = null;
       gState.selRight = null;
       gState.score++;
       gState.combo++;
       if (gState.combo > gState.bestCombo) gState.bestCombo = gState.combo;
+      gState.lastFeedback = { kind: "ok", pair: matchedPair };
 
       var doneRound = Object.keys(gState.matchedIds).length >= gState.leftCards.length;
       if (doneRound) {
-        if (gState.roundIdx < gState.rounds.length - 1) {
-          AUDIO().roundClear();
-          render();
-          roundNextTimer = setTimeout(function () {
-            loadMatchRound(gState.roundIdx + 1);
-            render();
-          }, 520);
-        } else {
-          render();
-          roundNextTimer = setTimeout(enterVictory, 360);
-        }
+        gState.roundDone = true;
+        AUDIO().roundClear();
+        render();
       } else {
         AUDIO().correct(gState.combo);
         render();
       }
     } else {
+      var leftPair = findPairInRound(gState.selLeft);
       gState.mistakes++;
       gState.combo = 0;
       gState.mismatchPair = { leftId: gState.selLeft, rightId: gState.selRight };
+      gState.lastFeedback = { kind: "warn", leftPair: leftPair };
       gState.selLeft = null;
       gState.selRight = null;
       AUDIO().wrong();
