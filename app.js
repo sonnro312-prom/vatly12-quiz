@@ -298,7 +298,8 @@
       showAll: false,
       revealed: {},
       drillOrder: {},
-      drillAnswers: {}
+      drillAnswers: {},
+      keepInNeed: {}
     },
     quiz: null, // { title, examId, mode: "practice"|"exam"|"wrong", reviewMode: false, questions: [], idx: 0, answers: {}, checked: {}, flags: {}, hintOpen: {}, extraOpen: {}, secondsLeft: 3000, timerId: null }
     lastResult: null
@@ -654,6 +655,7 @@
         state.cram.tier = 1;
         state.cram.group = 0;
         state.cram.mode = "flip";
+        state.cram.keepInNeed = {};
         state.view = "cram";
         render();
         window.scrollTo(0, 0);
@@ -665,6 +667,7 @@
         state.cram.tier = "all";
         state.cram.group = 0;
         state.cram.mode = "flip";
+        state.cram.keepInNeed = {};
         state.view = "cram";
         render();
         window.scrollTo(0, 0);
@@ -810,7 +813,7 @@
       if (cr.group && q.group !== cr.group) return false;
       if (cr.tier === 1 && q.tier !== 1) return false;
       if (cr.tier === 2 && q.tier !== 2) return false;
-      if (cr.tier === "need" && progress.cramStatus[q.id] === "ok") return false;
+      if (cr.tier === "need" && progress.cramStatus[q.id] === "ok" && !(cr.keepInNeed && cr.keepInNeed[q.id])) return false;
       return true;
     });
   }
@@ -958,9 +961,10 @@
       flipBar +
       listHtml;
 
-    document.getElementById("tabCramFlip").onclick = function () { cr.mode = "flip"; renderCram(); };
+    document.getElementById("tabCramFlip").onclick = function () { cr.mode = "flip"; cr.keepInNeed = {}; renderCram(); };
     document.getElementById("tabCramDrill").onclick = function () {
       cr.mode = "drill";
+      cr.keepInNeed = {};
       ensureCramDrillOrder(getFilteredCram(), true);
       cr.drillAnswers = {};
       renderCram();
@@ -969,11 +973,13 @@
       b.onclick = function () {
         var v = b.getAttribute("data-cram-tier");
         cr.tier = (v === "1" || v === "2") ? Number(v) : v;
+        cr.keepInNeed = {};
         renderCram();
       };
     });
     document.getElementById("cramGroupSel").onchange = function (e) {
       cr.group = Number(e.target.value);
+      cr.keepInNeed = {};
       renderCram();
     };
 
@@ -981,13 +987,14 @@
     if (btnRevAll) btnRevAll.onclick = function () { cr.showAll = !cr.showAll; renderCram(); };
 
     var btnShowAllTier = document.getElementById("btnCramShowAllTier");
-    if (btnShowAllTier) btnShowAllTier.onclick = function () { cr.tier = "all"; cr.group = 0; renderCram(); };
+    if (btnShowAllTier) btnShowAllTier.onclick = function () { cr.tier = "all"; cr.group = 0; cr.keepInNeed = {}; renderCram(); };
 
     var btnMicro = document.getElementById("btnMicroDrill");
     if (btnMicro) {
       btnMicro.onclick = function () {
         cr.mode = "drill";
         cr.drillAnswers = {};
+        cr.keepInNeed = {};
         ensureCramDrillOrder(getFilteredCram(), true);
         renderCram();
         window.scrollTo(0, 0);
@@ -998,6 +1005,7 @@
     if (btnReshuf) {
       btnReshuf.onclick = function () {
         cr.drillAnswers = {};
+        cr.keepInNeed = {};
         ensureCramDrillOrder(getFilteredCram(), true);
         renderCram();
         window.scrollTo(0, 0);
@@ -1006,32 +1014,40 @@
 
     appRoot.querySelectorAll("[data-cram-flip]").forEach(function (b) {
       b.onclick = function () {
+        var y = window.scrollY;
         cr.revealed[b.getAttribute("data-cram-flip")] = true;
         renderCram();
+        window.scrollTo(0, y);
       };
     });
 
     appRoot.querySelectorAll("[data-cram-mark]").forEach(function (b) {
       b.onclick = function () {
+        var y = window.scrollY;
         var qid = b.getAttribute("data-cram-mark");
         var val = b.getAttribute("data-val");
+        if (cr.tier === "need") cr.keepInNeed[qid] = true;
         progress.cramStatus[qid] = val;
         saveProgress();
         renderCram();
+        window.scrollTo(0, y);
       };
     });
 
     appRoot.querySelectorAll("[data-drill-q]").forEach(function (b) {
       b.onclick = function () {
+        var y = window.scrollY;
         var qid = b.getAttribute("data-drill-q");
         var origIdx = Number(b.getAttribute("data-orig"));
         cr.drillAnswers[qid] = origIdx;
+        if (cr.tier === "need") cr.keepInNeed[qid] = true;
         var qObj = all.find(function (x) { return x.id === qid; });
         if (qObj) {
           progress.cramStatus[qid] = (origIdx === qObj.answer) ? "ok" : "need";
           saveProgress();
         }
         renderCram();
+        window.scrollTo(0, y);
       };
     });
   }
