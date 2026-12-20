@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="app-header">
+  <header class="app-header" id="appHeader">
     <div class="header-inner">
       <button type="button" class="brand" id="btnHomeLogo" aria-label="Về trang chủ">
         <span class="brand-mark" aria-hidden="true">
@@ -26,12 +26,24 @@
           <span class="brand-sub" style="display:block">5 Đề Cuối Kì 1 · Giải thích dễ hiểu</span>
         </span>
       </button>
+
+      <div id="quizHeaderLeft" class="quiz-header-left hidden">
+        <button type="button" class="icon-btn icon-btn-compact" id="btnQuizBack" aria-label="Về trang chủ">←</button>
+        <div class="quiz-header-text">
+          <span id="quizHeaderTitle" class="quiz-header-title tabular">Đề 1 · 1/28</span>
+          <span id="quizHeaderSub" class="quiz-header-sub">Phần I · Trắc nghiệm</span>
+        </div>
+      </div>
+
       <div class="header-actions">
-        <button type="button" class="icon-btn" id="btnTheme" aria-label="Đổi giao diện sáng tối" title="Đổi sáng / tối">
+        <span id="quizTimer" class="timer-pill tabular hidden">⏱ 50:00</span>
+        <button type="button" class="icon-btn icon-btn-compact hidden" id="btnToggleConst" aria-label="Xem hằng số vật lý" title="Hằng số (π, R, Nₐ)">π</button>
+        <button type="button" class="icon-btn icon-btn-compact" id="btnTheme" aria-label="Đổi giao diện sáng tối" title="Đổi sáng / tối">
           <span id="themeIcon" aria-hidden="true">🌙</span>
         </button>
       </div>
     </div>
+    <div id="topProgress" class="top-progress hidden"><div id="topProgressFill" class="top-progress-fill" style="width:0%"></div></div>
   </header>
 
   <main id="appRoot" class="container" aria-live="polite"></main>

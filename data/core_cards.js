@@ -15,7 +15,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 1 / 9 · Cấu tạo chất",
     title: "Mọi thứ đều làm từ hạt tí hon (phân tử)",
     kid: "Hãy tưởng tượng mọi vật đều là một sân trường đầy học sinh tí hon:\n• Thể RẮN: Các bạn đứng xếp hàng ngay ngắn, nắm chặt tay nhau, chỉ đứng tại chỗ nhún nhảy (dao động).\n• Thể LỎNG: Các bạn đi lại chen chúc, vẫn bám gần nhau nên có thể trượt qua nhau.\n• Thể KHÍ: Các bạn chạy loạn khắp sân trường, gần như không nắm tay nhau, đập vào tường liên tục!",
-    formula: "\\text{Khoảng cách tăng} \\Rightarrow \\text{Lực liên kết yếu đi}",
+    formula: ["\\text{Khoảng cách tăng}", "\\Rightarrow \\text{Lực liên kết yếu đi}"],
     remember: "Cả 3 thể đều có các hạt chuyển động KHÔNG NGỪNG. Giữa chúng luôn có CẢ lực hút LẪN lực đẩy."
   },
   {
@@ -23,7 +23,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 2 / 9 · Nhiệt độ",
     title: "Nhiệt độ = Độ \"hăng hái\" của các hạt",
     kid: "Trời càng nóng, các hạt chạy càng nhanh (hăng hái hơn). Trời lạnh, chúng chạy chậm lại. Thang Kelvin (K) bắt đầu từ \"lạnh nhất vũ trụ\" nên KHÔNG BAO GIỜ CÓ SỐ ÂM. Một bước nhảy 1 °C dài y hệt 1 K, chỉ lệch nhau mốc số 0 đúng 273 bậc.",
-    formula: "T(\\text{K}) = t(^\\circ\\text{C}) + 273 \\qquad \\Delta T = \\Delta t",
+    formula: ["T(\\text{K}) = t(^\\circ\\text{C}) + 273", "\\Delta T = \\Delta t"],
     remember: "Hễ gặp bài KHÍ LÍ TƯỞNG (Boyle, Charles, pV = nRT): BẮT BUỘC đổi °C sang K trước khi tính!"
   },
   {
@@ -39,7 +39,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 4 / 9 · Nhiệt lượng",
     title: "Nhiệt lượng (Q) là \"tiền chuyển khoản\", KHÔNG phải tiền trong ví",
     kid: "Nội năng giống tiền nằm sẵn trong ví. Còn Nhiệt lượng Q là số tiền ĐƯỢC CHUYỂN từ vật nóng sang vật lạnh. Nhiệt luôn tự chảy từ vật NÓNG HƠN sang vật LẠNH HƠN (bất kể vật nào to hay nhiều nội năng hơn). Khi hai vật bằng nhiệt độ → cân bằng nhiệt → KHÔNG truyền nhiệt nữa.",
-    formula: "t_1 > t_2 \\Rightarrow \\text{Nhiệt truyền từ (1) sang (2)}",
+    formula: ["t_1 > t_2", "\\Rightarrow \\text{Nhiệt truyền: } (1) \\to (2)"],
     remember: "Cấm nói \"nhiệt lượng của vật tăng/giảm\"! Cái tăng/giảm của vật là NỘI NĂNG, không phải nhiệt lượng."
   },
   {
@@ -47,7 +47,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 5 / 9 · Định luật I NĐLH",
     title: "ΔU = A + Q — Quy tắc chiếc ví tiền",
     kid: "Coi khối khí như cái ví tiền:\n• Được nhận nhiệt (Q > 0) hoặc bị ép vào (nhận công, A > 0) → tiền trong ví TĂNG (+).\n• Bị mất nhiệt (tỏa nhiệt, Q < 0) hoặc tự đi đẩy pit-tông (sinh công, A < 0) → tiền trong ví GIẢM (−).",
-    formula: "\\Delta U = A + Q \\qquad (A_{\\text{nhận}} > 0,\\; A_{\\text{sinh}} < 0,\\; Q_{\\text{nhận}} > 0,\\; Q_{\\text{tỏa}} < 0)",
+    formula: ["\\Delta U = A + Q", "A_{\\text{nhận}} > 0,\\; A_{\\text{sinh}} < 0", "Q_{\\text{nhận}} > 0,\\; Q_{\\text{tỏa}} < 0"],
     remember: "Bình kín cứng (đẳng tích): không đẩy pit-tông → A = 0 → ΔU = Q."
   },
   {
@@ -55,7 +55,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 6 / 9 · Ba công thức tính nhiệt",
     title: "Làm nóng · Làm tan · Làm bay hơi",
     kid: "Nấu ăn có 3 giai đoạn tính tiền nhiệt:\n1. Làm vật nóng lên: nặng bao nhiêu (m) × chất gì (c) × tăng mấy độ (Δt).\n2. Làm vật tan chảy ở đúng nhiệt độ nóng chảy: m × \"giá vé tan chảy\" λ.\n3. Làm nước hóa hơi ở nhiệt độ sôi: m × \"giá vé hóa hơi\" L.",
-    formula: "Q = m c \\Delta t \\qquad Q = \\lambda m \\qquad Q = L m \\qquad H = \\frac{Q_{\\text{ích}}}{Q_{\\text{tp}}}",
+    formula: ["Q = m c \\Delta t \\quad|\\quad Q = \\lambda m", "Q = L m \\quad|\\quad H = \\dfrac{Q_{\\text{ích}}}{Q_{\\text{tp}}}"],
     remember: "Đơn vị SI: c là J/(kg·K); λ và L là J/kg. Nhớ đổi gam → kg, phút → giây!"
   },
   {
@@ -63,7 +63,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 7 / 9 · Bản đồ chuyển thể",
     title: "6 phép biến hình của vật chất",
     kid: "Đi lên (từ trật tự sang tự do) cần NẠP nhiệt: Rắn → Lỏng (Nóng chảy), Lỏng → Khí (Hóa hơi), Rắn → Khí (Thăng hoa, như đá khô/sáp thơm).\nĐi xuống (gọn gàng lại) thì TỎA nhiệt: Khí → Lỏng (Ngưng tụ, như tường đổ mồ hôi), Lỏng → Rắn (Đông đặc), Khí → Rắn (Ngưng kết, như sương muối).",
-    formula: "\\text{Bay hơi: chỉ ở mặt thoáng, mọi } t \\quad|\\quad \\text{Sôi: cả trong lòng, ở } t_{\\text{sôi}}",
+    formula: ["\\text{Bay hơi: mặt thoáng, mọi } t", "\\text{Sôi: cả trong lòng, ở } t_{\\text{sôi}}"],
     remember: "Đừng nhầm NGƯNG TỤ (khí→lỏng) với NGƯNG KẾT (khí→rắn)!"
   },
   {
@@ -71,7 +71,7 @@ window.QUIZ_DATA.coreCards = [
     tag: "Thẻ 8 / 9 · Khí lí tưởng",
     title: "Bộ tứ quyền năng: Boyle · Charles · Trạng thái · Động năng",
     kid: "Hãy tưởng tượng một quả bóng bay chứa khí:\n• Bóp nhỏ (T giữ nguyên – Boyle): hạt chật chội, đập tường dữ dội → áp suất tăng (pV = hằng số).\n• Hơ nóng (p giữ nguyên – Charles): hạt chạy khỏe đẩy bóng phồng to (V/T = hằng số).\n• Bình cứng hơ nóng (V giữ nguyên): hạt đập tường mạnh hơn → áp suất tăng (p/T = hằng số).",
-    formula: "\\frac{pV}{T} = \\text{const} \\quad|\\quad pV = nRT \\quad|\\quad p = \\frac{1}{3}\\mu m \\overline{v^2} \\quad|\\quad W_{\\text{đ}} = \\frac{3}{2}kT",
+    formula: ["\\dfrac{pV}{T} = \\text{const} \\qquad pV = nRT", "p = \\dfrac{1}{3}\\mu m \\overline{v^2} \\qquad W_{\\text{đ}} = \\dfrac{3}{2}kT"],
     remember: "Số phân tử N = (m/M)·N_A. Đồ thị đẳng áp V–T kéo dài đi qua gốc O(0,0); đồ thị V–t(°C) cắt trục ở −273 °C!"
   },
   {

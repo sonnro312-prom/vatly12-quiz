@@ -151,6 +151,35 @@
     return '<span class="math-fb">' + fallbackMath(tex) + "</span>";
   }
 
+  function splitWideFormula(tex) {
+    if (Array.isArray(tex)) return tex;
+    var s = String(tex || "").trim();
+    if (!s) return [];
+    // Split explicit multi-part separators onto clean stacked lines for 360px mobile
+    var parts = s.split(/\s*\\quad\|\s*\\quad\s*|\s*;\s*\\qquad\s*|\s*;\s*\\quad\s*|\s*\\qquad\s*/g)
+      .map(function (p) { return p.trim(); })
+      .filter(Boolean);
+    if (parts.length > 1) return parts;
+    // Also wrap single long implication chains (> 52 chars) cleanly before \Rightarrow
+    if (s.length > 52 && s.indexOf("\\Rightarrow") > 12) {
+      var idx = s.indexOf("\\Rightarrow");
+      return [s.slice(0, idx).trim(), s.slice(idx).trim()];
+    }
+    if (s.length > 52 && s.indexOf(";") > 10) {
+      var sp = s.split(/;\s*(?:\\;)?/g).map(function (p) { return p.trim(); }).filter(Boolean);
+      if (sp.length > 1) return sp;
+    }
+    return [s];
+  }
+
+  function renderFormulaBlock(tex) {
+    var lines = splitWideFormula(tex);
+    if (!lines.length) return "";
+    return '<div class="formula-stack">' + lines.map(function (ln) {
+      return '<div class="formula-line">' + renderTex(ln, true) + "</div>";
+    }).join("") + "</div>";
+  }
+
   function renderRich(str) {
     if (!str) return "";
     // Split on $...$ math segments first
@@ -316,7 +345,27 @@
   }
 
   // ===== Render Router =====
+  var appHeader = document.getElementById("appHeader");
+  var btnHomeLogo = document.getElementById("btnHomeLogo");
+  var quizHeaderLeft = document.getElementById("quizHeaderLeft");
+  var topProgress = document.getElementById("topProgress");
+  var btnToggleConst = document.getElementById("btnToggleConst");
+  var quizTimerEl = document.getElementById("quizTimer");
+
+  function syncHeaderForView() {
+    var inQuiz = state.view === "quiz" && !!state.quiz;
+    appHeader.classList.toggle("quiz-mode", inQuiz);
+    btnHomeLogo.classList.toggle("hidden", inQuiz);
+    quizHeaderLeft.classList.toggle("hidden", !inQuiz);
+    topProgress.classList.toggle("hidden", !inQuiz);
+    btnToggleConst.classList.toggle("hidden", !inQuiz);
+    if (!inQuiz) {
+      quizTimerEl.classList.add("hidden");
+    }
+  }
+
   function render() {
+    syncHeaderForView();
     if (state.view === "home") {
       stickyBar.classList.add("hidden");
       appRoot.classList.remove("quiz-container");
@@ -456,21 +505,19 @@
 
     var bodyHtml = "";
     if (state.cardTab === "cards") {
-      var dots = cards.map(function (_, i) {
-        return '<button type="button" class="dot' + (i === state.cardIdx ? " active" : "") + '" data-dot="' + i + '" aria-label="Thẻ ' + (i + 1) + '"></button>';
-      }).join("");
-
+      var cardPct = Math.round(((state.cardIdx + 1) / cards.length) * 100);
       bodyHtml =
+        '<div class="progress-track" style="height:6px;margin-bottom:10px"><div class="progress-fill" style="width:' + cardPct + '%"></div></div>' +
         '<article class="flashcard" id="flashcardStage">' +
           '<span class="flashcard-tag">' + escapeHtml(c.tag) + "</span>" +
           "<h2>" + escapeHtml(c.title) + "</h2>" +
           '<p class="flashcard-body">' + escapeHtml(c.kid) + "</p>" +
-          '<div class="formula-box">' + renderTex(c.formula, true) + "</div>" +
+          '<div class="formula-box">' + renderFormulaBlock(c.formula) + "</div>" +
           '<div class="remember-box">💡 Ghi nhớ nhanh: ' + escapeHtml(c.remember) + "</div>" +
         "</article>" +
         '<div class="card-nav">' +
           '<button type="button" class="btn btn-secondary btn-sm" id="btnPrevCard" ' + (state.cardIdx === 0 ? "disabled" : "") + ">← Trước</button>" +
-          '<div class="dot-bar">' + dots + "</div>" +
+          '<span class="card-counter tabular">' + (state.cardIdx + 1) + " / " + cards.length + "</span>" +
           '<button type="button" class="btn btn-primary btn-sm" id="btnNextCard">' + (state.cardIdx === cards.length - 1 ? "Làm Đề 1 →" : "Tiếp →") + "</button>" +
         "</div>";
     } else {
@@ -481,9 +528,9 @@
     }
 
     appRoot.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
         '<button type="button" class="btn btn-secondary btn-sm" id="btnCardsBack">← Trang chủ</button>' +
-        '<span style="font-size:13px;font-weight:700;color:var(--text-muted)">Vuốt trái / phải để đổi thẻ</span>' +
+        '<span style="font-size:13px;font-weight:700;color:var(--text-muted)">Bấm Trước / Tiếp để đổi thẻ</span>' +
       "</div>" +
       '<div class="tabs-row">' +
         '<button type="button" class="tab-btn' + (state.cardTab === "cards" ? " active" : "") + '" id="tabCore">🃏 9 Thẻ cốt lõi</button>' +
@@ -497,24 +544,12 @@
 
     if (state.cardTab === "cards") {
       document.getElementById("btnPrevCard").onclick = function () {
-        if (state.cardIdx > 0) { state.cardIdx--; renderCards(); }
+        if (state.cardIdx > 0) { state.cardIdx--; renderCards(); window.scrollTo(0, 0); }
       };
       document.getElementById("btnNextCard").onclick = function () {
-        if (state.cardIdx < cards.length - 1) { state.cardIdx++; renderCards(); }
+        if (state.cardIdx < cards.length - 1) { state.cardIdx++; renderCards(); window.scrollTo(0, 0); }
         else startQuiz({ title: "Đề 1 · Luyện tập", examId: 1, mode: "practice", questions: DATA.exams[1].questions });
       };
-      appRoot.querySelectorAll("[data-dot]").forEach(function (d) {
-        d.onclick = function () { state.cardIdx = Number(d.getAttribute("data-dot")); renderCards(); };
-      });
-      // Touch swipe support
-      var stage = document.getElementById("flashcardStage");
-      var sx = 0;
-      stage.addEventListener("touchstart", function (e) { sx = e.changedTouches[0].clientX; }, { passive: true });
-      stage.addEventListener("touchend", function (e) {
-        var dx = e.changedTouches[0].clientX - sx;
-        if (dx < -45 && state.cardIdx < cards.length - 1) { state.cardIdx++; renderCards(); }
-        else if (dx > 45 && state.cardIdx > 0) { state.cardIdx--; renderCards(); }
-      }, { passive: true });
     }
   }
 
@@ -534,6 +569,7 @@
       hintOpen: {},
       extraOpen: {},
       inputErr: {},
+      showConstants: false,
       secondsLeft: 50 * 60,
       timerId: null
     };
@@ -560,12 +596,14 @@
   }
 
   function updateTimerDom() {
-    var el = document.getElementById("quizTimer");
-    if (!el || !state.quiz) return;
-    el.textContent = "⏱️ " + formatTime(state.quiz.secondsLeft);
-    el.classList.remove("warn", "danger");
-    if (state.quiz.secondsLeft <= 60) el.classList.add("danger");
-    else if (state.quiz.secondsLeft <= 300) el.classList.add("warn");
+    if (!quizTimerEl || !state.quiz) return;
+    var isExamLive = state.quiz.mode === "exam" && !state.quiz.reviewMode;
+    quizTimerEl.classList.toggle("hidden", !isExamLive);
+    if (!isExamLive) return;
+    quizTimerEl.textContent = "⏱ " + formatTime(state.quiz.secondsLeft);
+    quizTimerEl.classList.remove("warn", "danger");
+    if (state.quiz.secondsLeft <= 60) quizTimerEl.classList.add("danger");
+    else if (state.quiz.secondsLeft <= 300) quizTimerEl.classList.add("warn");
   }
 
   function partLabel(p) {
@@ -688,7 +726,7 @@
     var hintHtml = "";
     if (!isChecked && !isExamLive && qz.hintOpen[q.id]) {
       var hintContent = (q.explain && q.explain.formula)
-        ? renderTex(q.explain.formula, true)
+        ? renderFormulaBlock(q.explain.formula)
         : "<em>Gợi ý:</em> Hãy nghĩ về chuyển động và khoảng cách giữa các phân tử, hoặc xem lại 9 thẻ kiến thức cốt lõi!";
       hintHtml = '<div class="hint-drawer"><strong>💡 Gợi ý công thức (chưa lộ đáp án):</strong><div style="margin-top:6px">' + hintContent + "</div></div>";
     }
@@ -713,7 +751,7 @@
           '<div>' + renderRich(ex.kid) + "</div>" +
           extraBlock + extraBtn +
         "</div>" +
-        (ex.formula ? '<div class="exp-block exp-formula"><div class="exp-title">📐 Công thức cần dùng</div><div style="overflow-x:auto;padding-top:4px">' + renderTex(ex.formula, true) + "</div></div>" : "") +
+        (ex.formula ? '<div class="exp-block exp-formula"><div class="exp-title">📐 Công thức cần dùng</div><div style="padding-top:4px">' + renderFormulaBlock(ex.formula) + "</div></div>" : "") +
         (ex.steps && ex.steps.length ? '<div class="exp-block exp-steps"><div class="exp-title">🪜 Từng bước bấm máy</div><ol>' + ex.steps.map(function (st) { return "<li>" + renderRich(st) + "</li>"; }).join("") + "</ol></div>" : "") +
         (ex.trap ? '<div class="exp-block exp-trap"><div class="exp-title">⚠️ Cẩn thận bẫy</div><div>' + renderRich(ex.trap) + "</div></div>" : "") +
         (q.note ? '<div class="exp-block exp-note"><strong>📌 Lưu ý:</strong> ' + renderRich(q.note.replace(/^Ghi chú(\s+đề gốc|\s+hình gốc)?:\s*/i, "")) + "</div>" : "") +
@@ -721,22 +759,27 @@
     }
 
     var pct = Math.round(((qz.idx + 1) / qz.questions.length) * 100);
-    var timerHtml = isExamLive ? '<span id="quizTimer" class="timer-pill tabular">⏱️ ' + formatTime(qz.secondsLeft) + "</span>" : "";
+    var shortTitle = (qz.examId ? ("Đề " + qz.examId) : "Ôn câu sai") + " · Câu " + (qz.idx + 1) + "/" + qz.questions.length;
+    document.getElementById("quizHeaderTitle").textContent = shortTitle;
+    document.getElementById("quizHeaderSub").textContent = partLabel(q.part) + (qz.reviewMode ? " · Xem lại" : "");
+    document.getElementById("topProgressFill").style.width = pct + "%";
+    btnToggleConst.classList.toggle("active", !!qz.showConstants);
+
+    var flagSvg = flagged
+      ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'
+      : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+
+    var constHtml = qz.showConstants ? ('<div class="constants-strip">' + escapeHtml(constantsText) + "</div>") : "";
 
     appRoot.innerHTML =
-      '<div class="quiz-subbar">' +
-        '<span class="quiz-meta-pill tabular">' + escapeHtml(qz.title) + " · " + partLabel(q.part) + " · Câu " + (qz.idx + 1) + "/" + qz.questions.length + "</span>" +
-        '<div style="display:flex;align-items:center;gap:6px">' +
-          timerHtml +
-          '<button type="button" class="flag-btn' + (flagged ? " flagged" : "") + '" id="btnFlag">' + (flagged ? "🚩 Đã đánh dấu" : "🏳️ Phân vân") + "</button>" +
-        "</div>" +
-      "</div>" +
-      '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
-      '<div class="constants-strip">' + escapeHtml(constantsText) + "</div>" +
+      constHtml +
       '<article class="q-card">' +
         '<div class="q-header">' +
-          '<span class="q-topic">' + escapeHtml(topicName) + "</span>" +
-          '<span class="q-num-label">Câu ' + q.num + " (Phần " + (q.part === 1 ? "I" : q.part === 2 ? "II" : "III") + ")</span>" +
+          '<div class="q-header-left">' +
+            '<span class="q-num-label">Câu ' + q.num + " · P." + (q.part === 1 ? "I" : q.part === 2 ? "II" : "III") + "</span>" +
+            '<span class="q-topic">' + escapeHtml(topicName) + "</span>" +
+          "</div>" +
+          '<button type="button" class="q-flag-btn' + (flagged ? " flagged" : "") + '" id="btnFlag" aria-label="' + (flagged ? "Bỏ đánh dấu cờ đỏ" : "Đánh dấu câu phân vân") + '" title="Đánh dấu phân vân">' + flagSvg + "</button>" +
         "</div>" +
         '<div class="q-text">' + renderRich(q.question) + "</div>" +
         imgHtml +
@@ -1149,7 +1192,7 @@
   });
 
   // ===== Header Controls =====
-  document.getElementById("btnHomeLogo").onclick = function () {
+  function handleGoHome() {
     if (state.view === "quiz" && state.quiz && state.quiz.mode === "exam" && !state.quiz.reviewMode) {
       if (!window.confirm("Bạn đang thi thử 50 phút và chưa nộp bài. Thoát ra sẽ mất bài đang làm. Bạn chắc chắn muốn về trang chủ?")) {
         return;
@@ -1161,6 +1204,16 @@
     state.view = "home";
     render();
     window.scrollTo(0, 0);
+  }
+
+  btnHomeLogo.onclick = handleGoHome;
+  var btnQuizBack = document.getElementById("btnQuizBack");
+  if (btnQuizBack) btnQuizBack.onclick = handleGoHome;
+
+  btnToggleConst.onclick = function () {
+    if (!state.quiz) return;
+    state.quiz.showConstants = !state.quiz.showConstants;
+    renderQuiz();
   };
 
   document.getElementById("btnTheme").onclick = function () {
