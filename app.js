@@ -561,17 +561,14 @@
 
     var gamePlayed = (progress.gameStats && progress.gameStats.played) || 0;
     var gamesCardHtml = window.QUIZ_GAMES
-      ? '<section class="game-home-card">' +
-          '<div class="cram-hero-top">' +
-            '<div>' +
-              '<h3>🎮 Vừa Chơi Vừa Nhớ (2 Mini-Game)</h3>' +
-              '<p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted)">Phản Xạ Siêu Tốc &amp; Ghép Đôi Thần Tốc · Chọn đề hoặc Trộn tất cả · Có âm thanh dịu nhẹ.</p>' +
-            "</div>" +
+      ? '<section class="game-home-strip">' +
+          '<div class="game-strip-head">' +
+            '<span class="game-strip-title">🎮 Mini-Game ôn nhanh</span>' +
             (gamePlayed > 0 ? '<span class="score-chip tabular">' + gamePlayed + " ván</span>" : "") +
           "</div>" +
-          '<div class="exam-btns">' +
-            '<button type="button" class="btn btn-primary btn-sm" id="btnHomeGameReflex">⚡ Phản Xạ Siêu Tốc</button>' +
-            '<button type="button" class="btn btn-accent btn-sm" id="btnHomeGameMatch">🧩 Ghép Đôi Thần Tốc</button>' +
+          '<div class="game-strip-btns">' +
+            '<button type="button" class="btn btn-primary btn-xs" id="btnHomeGameReflex">⚡ Phản xạ</button>' +
+            '<button type="button" class="btn btn-accent btn-xs" id="btnHomeGameMatch">🧩 Ghép đôi</button>' +
           "</div>" +
         "</section>"
       : "";
