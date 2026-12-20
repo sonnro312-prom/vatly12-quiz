@@ -426,21 +426,21 @@ window.QUIZ_DATA.exams[1] = {
         { key: "c", text: "Nước đá tan do nhận nhiệt lượng từ dây điện trở là $m_2 - 2m_1$." },
         { key: "d", text: "Nhiệt nóng chảy riêng của nước đá là $\\lambda = \\dfrac{P t_2}{m_2 - 2m_1}$." }
       ],
-      answer: [true, true, false, false],
+      answer: [true, true, true, true],
       explain: {
-        kid: "Cốc đặt yên trên cân nên $m_2$ là tổng nước từ đầu đến cuối (tổng thời gian $t_1 + 2t_1 = 3t_1$). Riêng không khí phòng đã tự làm tan $3m_1$, nên phần dây điện làm tan chỉ là $m_2 - 3m_1$!",
-        kid_extra: "Ví dụ: mỗi 1 phút phòng làm tan 10 g. Giai đoạn 1 (1 phút) có sẵn 10 g trong cốc. Giai đoạn 2 (2 phút) phòng làm tan thêm 20 g nữa → tổng phòng làm tan 30 g ($3m_1$). Nên phần của dây điện phải là $m_2 - 3m_1$!",
-        formula: "m_{\\text{điện}} = m_2 - 3m_1 \\qquad \\lambda = \\frac{P t_2}{m_2 - 3m_1}",
+        kid: "Đá để ngoài phòng tự tan nhờ không khí ấm. Khi bật dây điện, đá tan nhờ CẢ dây điện LẪN phòng. Giai đoạn 2 dài gấp đôi ($t_2 = 2t_1$) nên riêng phòng làm tan $2m_1$; lấy $m_2$ trừ đi $2m_1$ là ra đúng phần dây điện làm tan!",
+        kid_extra: "Ví dụ: mỗi 1 phút phòng làm tan 10 g ($m_1$). Trong 2 phút giai đoạn 2, phòng tự làm tan 20 g ($2m_1$). Nếu riêng giai đoạn 2 chảy được 70 g ($m_2$) thì phần dây điện làm tan là 70 − 20 = 50 g ($m_2 - 2m_1$).",
+        formula: "m_{\\text{điện}} = m_2 - 2m_1 \\qquad \\lambda = \\frac{P t_2}{m_2 - 2m_1}",
         steps: [],
-        trap: "Bẫy siêu hiểm: cốc không đổ nước đi giữa hai giai đoạn, nên tổng thời gian là $t_1 + 2t_1 = 3t_1$ → phải trừ $3m_1$, không phải $2m_1$!"
+        trap: "Phân biệt 2 kiểu đề: nếu đề ghi chảy TRONG RIÊNG khoảng $t_2 = 2t_1$ (như câu này) → trừ $2m_1$; nếu đề ghi \"số chỉ cân tính tổng từ đầu\" (như Đề 5 II.3) → trừ cả nước giai đoạn 1 lẫn khối lượng cốc!"
       },
       explain_items: {
         a: { kid: "Chưa bật điện mà đá vẫn tan → chỉ do nhận nhiệt từ không khí phòng." },
         b: { kid: "Bật điện thì đá nhận nhiệt từ cả dây điện trở lẫn không khí phòng." },
-        c: { kid: "Tổng thời gian cả 2 giai đoạn là $t_1 + 2t_1 = 3t_1$ nên phòng làm tan $3m_1$ → phần dây điện làm tan phải là $m_2 - 3m_1$." },
-        d: { kid: "Vì khối lượng đá do dây điện làm tan là $m_2 - 3m_1$ nên đúng phải là $\\lambda = \\dfrac{P t_2}{m_2 - 3m_1}$." }
+        c: { kid: "Thời gian $t_2 = 2t_1$ (gấp đôi) nên trong giai đoạn 2 phòng tự làm tan $2m_1$ → phần dây điện làm tan là $m_2 - 2m_1$." },
+        d: { kid: "Nhiệt dây điện tỏa ra $Q = P t_2$, chia cho khối lượng đá dây điện làm tan $(m_2 - 2m_1)$ ra đúng $\\lambda$." }
       },
-      note: ""
+      note: "Câu này lấy từ Đề chính thức Tốt nghiệp THPT 2025 (Bộ GD&ĐT): $m_2$ là khối lượng đá tan TRONG RIÊNG khoảng $t_2 = 2t_1$ nên đáp án chuẩn là Đ–Đ–Đ–Đ ($m_2 - 2m_1$). Lưu ý phân biệt với Đề 5 II.3 có ghi rõ \"(tính tổng từ đầu thí nghiệm)\" thì mới phải trừ tổng thời gian $t_1 + t_2$ và trừ thêm khối lượng cốc."
     },
     {
       id: "d1-p2-c2",

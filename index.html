@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vật Lý 12 · Ôn Cấp Tốc Cuối Kì 1 (5 Đề)</title>
+  <title>Vật Lý 12 · Ôn Cấp Tốc Cuối Kì 1 (6 Đề + Học Vẹt 60 Câu)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
         </span>
         <span>
           <span class="brand-title" style="display:block">Vật Lý 12 · Ôn Cấp Tốc</span>
-          <span class="brand-sub" style="display:block">5 Đề Cuối Kì 1 · Giải thích dễ hiểu</span>
+          <span class="brand-sub" style="display:block">6 Đề Cuối Kì 1 · Học Vẹt Cấp Tốc</span>
         </span>
       </button>
 
@@ -38,6 +38,9 @@
       <div class="header-actions">
         <span id="quizTimer" class="timer-pill tabular hidden">⏱ 50:00</span>
         <button type="button" class="icon-btn icon-btn-compact hidden" id="btnToggleConst" aria-label="Xem hằng số vật lý" title="Hằng số (π, R, Nₐ)">π</button>
+        <button type="button" class="icon-btn icon-btn-compact" id="btnSound" aria-label="Bật hoặc tắt âm thanh" title="Bật / tắt âm thanh">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+        </button>
         <button type="button" class="icon-btn icon-btn-compact" id="btnTheme" aria-label="Đổi giao diện sáng tối" title="Đổi sáng / tối">
           <span id="themeIcon" aria-hidden="true">🌙</span>
         </button>
@@ -111,6 +114,7 @@
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="audio.js"></script>
   <script src="data/helpers.js"></script>
   <script src="data/core_cards.js"></script>
   <script src="data/de1.js"></script>
@@ -118,7 +122,11 @@
   <script src="data/de3.js"></script>
   <script src="data/de4.js"></script>
   <script src="data/de5.js"></script>
+  <script src="data/de6.js"></script>
+  <script src="data/cram60.js"></script>
+  <script src="data/games_data.js"></script>
   <script src="data/kid_extra.js"></script>
+  <script src="games.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

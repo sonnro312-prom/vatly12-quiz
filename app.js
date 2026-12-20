@@ -38,14 +38,18 @@
       try {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          if (!parsed.mastery) parsed.mastery = {};
-          if (!parsed.bestScores) parsed.bestScores = {};
-          if (!parsed.sessions) parsed.sessions = {};
+          parsed.mastery = parsed.mastery || {};
+          parsed.bestScores = parsed.bestScores || {};
+          parsed.sessions = parsed.sessions || {};
+          parsed.cramStatus = parsed.cramStatus || {};
+          if (typeof parsed.soundOn !== "boolean") parsed.soundOn = true;
+          parsed.gameStats = parsed.gameStats || { played: 0, bestCombo: 0 };
+          if (!("activeSessionKey" in parsed)) parsed.activeSessionKey = null;
           return parsed;
         }
       } catch (e) {}
     }
-    return { theme: "light", mastery: {}, bestScores: {}, sessions: {}, activeSessionKey: null };
+    return { theme: "light", soundOn: true, mastery: {}, bestScores: {}, sessions: {}, cramStatus: {}, gameStats: { played: 0, bestCombo: 0 }, activeSessionKey: null };
   }
 
   function saveProgress() {
@@ -284,9 +288,18 @@
 
   // ===== App State =====
   var state = {
-    view: "home", // "home" | "cards" | "quiz" | "result"
+    view: "home", // "home" | "cards" | "cram" | "quiz" | "result"
     cardTab: "cards", // "cards" | "dict"
     cardIdx: 0,
+    cram: {
+      tier: 1, // 1 | 2 | "all" | "need"
+      group: 0, // 0 = all groups, 1..6
+      mode: "flip", // "flip" | "drill"
+      showAll: false,
+      revealed: {},
+      drillOrder: {},
+      drillAnswers: {}
+    },
     quiz: null, // { title, examId, mode: "practice"|"exam"|"wrong", reviewMode: false, questions: [], idx: 0, answers: {}, checked: {}, flags: {}, hintOpen: {}, extraOpen: {}, secondsLeft: 3000, timerId: null }
     lastResult: null
   };
@@ -301,16 +314,23 @@
     }
   }
 
+  function getExamIds() {
+    return Object.keys((DATA && DATA.exams) || {})
+      .map(Number)
+      .filter(function (n) { return Number.isFinite(n); })
+      .sort(function (a, b) { return a - b; });
+  }
+
   function getAllQuestions() {
     var list = [];
-    for (var id = 1; id <= 5; id++) {
+    getExamIds().forEach(function (id) {
       var ex = DATA.exams[id];
       if (ex && ex.questions) {
         ex.questions.forEach(function (q) {
           list.push({ examId: id, q: q });
         });
       }
-    }
+    });
     return list;
   }
 
@@ -390,15 +410,34 @@
   var quizHeaderLeft = document.getElementById("quizHeaderLeft");
   var topProgress = document.getElementById("topProgress");
   var btnToggleConst = document.getElementById("btnToggleConst");
+  var btnSound = document.getElementById("btnSound");
+  var soundIcon = document.getElementById("soundIcon");
   var quizTimerEl = document.getElementById("quizTimer");
+
+  function syncSoundDom() {
+    if (window.QUIZ_AUDIO) window.QUIZ_AUDIO.setEnabled(progress.soundOn !== false);
+    if (soundIcon) soundIcon.textContent = progress.soundOn !== false ? "🔊" : "🔇";
+  }
+
+  function setCompactHeader(title, sub, pct) {
+    document.getElementById("quizHeaderTitle").textContent = title || "";
+    document.getElementById("quizHeaderSub").textContent = sub || "";
+    document.getElementById("topProgressFill").style.width = (pct || 0) + "%";
+  }
 
   function syncHeaderForView() {
     var inQuiz = state.view === "quiz" && !!state.quiz;
-    appHeader.classList.toggle("quiz-mode", inQuiz);
-    btnHomeLogo.classList.toggle("hidden", inQuiz);
-    quizHeaderLeft.classList.toggle("hidden", !inQuiz);
-    topProgress.classList.toggle("hidden", !inQuiz);
+    var inCram = state.view === "cram";
+    var inGames = state.view === "games";
+    var compact = inQuiz || inCram || inGames;
+    appHeader.classList.toggle("quiz-mode", compact);
+    btnHomeLogo.classList.toggle("hidden", compact);
+    quizHeaderLeft.classList.toggle("hidden", !compact);
+    topProgress.classList.toggle("hidden", !compact);
     btnToggleConst.classList.toggle("hidden", !inQuiz);
+    if (btnSound) {
+      btnSound.classList.toggle("hidden", !(state.view === "home" || inGames));
+    }
     if (!inQuiz) {
       quizTimerEl.classList.add("hidden");
     }
@@ -414,6 +453,14 @@
       stickyBar.classList.add("hidden");
       appRoot.classList.remove("quiz-container");
       renderCards();
+    } else if (state.view === "cram") {
+      stickyBar.classList.add("hidden");
+      appRoot.classList.remove("quiz-container");
+      renderCram();
+    } else if (state.view === "games") {
+      stickyBar.classList.add("hidden");
+      appRoot.classList.remove("quiz-container");
+      if (window.QUIZ_GAMES) window.QUIZ_GAMES.render();
     } else if (state.view === "quiz") {
       stickyBar.classList.remove("hidden");
       appRoot.classList.add("quiz-container");
@@ -427,6 +474,7 @@
 
   // ===== 1. HOME VIEW =====
   function renderHome() {
+    var examIds = getExamIds();
     var all = getAllQuestions();
     var totalQ = all.length;
     var okCount = 0;
@@ -439,9 +487,18 @@
     var doneCount = okCount + wrongCount;
     var pct = totalQ ? Math.round((doneCount / totalQ) * 100) : 0;
 
+    var cramAll = DATA.cram60 || [];
+    var cramTotal = cramAll.length;
+    var cramOk = cramAll.filter(function (c) { return progress.cramStatus[c.id] === "ok"; }).length;
+    var cramPct = cramTotal ? Math.round((cramOk / cramTotal) * 100) : 0;
+
     var examsHtml = "";
-    for (var id = 1; id <= 5; id++) {
+    examIds.forEach(function (id) {
       var ex = DATA.exams[id];
+      var qLen = ex.questions.length;
+      var p1c = ex.questions.filter(function (q) { return q.part === 1; }).length;
+      var p2c = ex.questions.filter(function (q) { return q.part === 2; }).length;
+      var p3c = ex.questions.filter(function (q) { return q.part === 3; }).length;
       var exDone = 0;
       ex.questions.forEach(function (q) {
         if (progress.mastery[q.id]) exDone++;
@@ -452,34 +509,71 @@
       var eSess = progress.sessions[sessionKey(id, "exam")];
       var pCount = pSess ? Object.keys(pSess.answers || {}).length : 0;
       var eCount = eSess ? Object.keys(eSess.answers || {}).length : 0;
-      var pLabel = pSess ? ("▶️ Tiếp tục (" + pCount + "/28)") : "📖 Luyện tập";
-      var eLabel = eSess ? ("⏱️ Tiếp tục (" + eCount + "/28)") : "⏱️ Thi 50 phút";
+      var pLabel = pSess ? ("▶️ Tiếp tục (" + pCount + "/" + qLen + ")") : "📖 Luyện tập";
+      var eLabel = eSess ? ("⏱️ Tiếp tục (" + eCount + "/" + qLen + ")") : "⏱️ Thi 50 phút";
       var resetRow = (pSess || eSess)
         ? '<div class="exam-draft-row">' +
             (pSess ? '<button type="button" class="link-btn" data-reset-sess="' + id + '" data-mode="practice">↺ Làm lại Luyện tập</button>' : '<span></span>') +
             (eSess ? '<button type="button" class="link-btn" data-reset-sess="' + id + '" data-mode="exam">↺ Làm lại Thi thử</button>' : '<span></span>') +
           "</div>"
         : "";
+      var titleText = id === 6
+        ? ('Đề 6 · Tổng Hợp 5 Đề<span class="exam-badge-new">★ MỚI</span>')
+        : ("Đề " + id + " · Ôn thi Cuối kì 1");
       examsHtml +=
         '<div class="exam-card">' +
           '<div class="exam-top">' +
             '<div>' +
-              '<h3 class="exam-name">Đề ' + id + " · Ôn thi Cuối kì 1</h3>" +
-              '<p class="exam-sub tabular">28 câu (18 TN · 4 Đ/S · 6 TLN) · Đã luyện ' + exDone + "/28</p>" +
+              '<h3 class="exam-name">' + titleText + "</h3>" +
+              '<p class="exam-sub tabular">' + qLen + " câu (" + p1c + " TN · " + p2c + " Đ/S · " + p3c + " TLN) · Đã luyện " + exDone + "/" + qLen + "</p>" +
             "</div>" +
             '<span class="score-chip tabular">' + bestText + "</span>" +
           "</div>" +
-          '<div class="progress-track"><div class="progress-fill" style="width:' + Math.round((exDone / 28) * 100) + '%"></div></div>' +
+          '<div class="progress-track"><div class="progress-fill" style="width:' + Math.round((exDone / qLen) * 100) + '%"></div></div>' +
           '<div class="exam-btns">' +
             '<button type="button" class="btn btn-primary btn-sm" data-start-exam="' + id + '" data-mode="practice">' + pLabel + "</button>" +
             '<button type="button" class="btn btn-secondary btn-sm" data-start-exam="' + id + '" data-mode="exam">' + eLabel + "</button>" +
           "</div>" +
           resetRow +
         "</div>";
-    }
+    });
 
     var ramBanner = SafeStorage.isRamOnly
       ? '<div class="ram-notice">ℹ️ Trình duyệt đang chặn lưu cục bộ (chế độ riêng tư hoặc iframe). Tiến độ vẫn chạy bình thường trong phiên này nhưng sẽ đặt lại khi tải lại trang.</div>'
+      : "";
+
+    var cramCardHtml = cramTotal
+      ? '<section class="cram-hero-card">' +
+          '<div class="cram-hero-top">' +
+            '<div>' +
+              '<h3>⚡ Học Vẹt ' + cramTotal + ' Câu Lõi (15 phút)</h3>' +
+              '<p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted)">Chia 2 chặng: 30 câu Cứu nguy + 30 câu Chốt 7–8+ điểm · Lật thẻ nhớ mẹo 1 dòng &amp; Dò bài trộn A–D.</p>' +
+            "</div>" +
+            '<span class="score-chip tabular">' + cramOk + "/" + cramTotal + " thuộc</span>" +
+          "</div>" +
+          '<div class="progress-track" style="margin-bottom:10px"><div class="progress-fill" style="width:' + cramPct + '%"></div></div>' +
+          '<div class="exam-btns">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnCramTier1">🔥 30 Câu Cứu Nguy</button>' +
+            '<button type="button" class="btn btn-accent btn-sm" id="btnCramAll">🎯 Đủ ' + cramTotal + ' Câu (6 nhóm)</button>' +
+          "</div>" +
+        "</section>"
+      : "";
+
+    var gamePlayed = (progress.gameStats && progress.gameStats.played) || 0;
+    var gamesCardHtml = window.QUIZ_GAMES
+      ? '<section class="game-home-card">' +
+          '<div class="cram-hero-top">' +
+            '<div>' +
+              '<h3>🎮 Vừa Chơi Vừa Nhớ (2 Mini-Game)</h3>' +
+              '<p style="margin:4px 0 0;font-size:13.5px;color:var(--text-muted)">Phản Xạ Siêu Tốc &amp; Ghép Đôi Thần Tốc · Chọn đề hoặc Trộn tất cả · Có âm thanh dịu nhẹ.</p>' +
+            "</div>" +
+            (gamePlayed > 0 ? '<span class="score-chip tabular">' + gamePlayed + " ván</span>" : "") +
+          "</div>" +
+          '<div class="exam-btns">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnHomeGameReflex">⚡ Phản Xạ Siêu Tốc</button>' +
+            '<button type="button" class="btn btn-accent btn-sm" id="btnHomeGameMatch">🧩 Ghép Đôi Thần Tốc</button>' +
+          "</div>" +
+        "</section>"
       : "";
 
     appRoot.innerHTML =
@@ -488,7 +582,7 @@
         '<span class="hero-kicker">⚡ LỘ TRÌNH MẤT GỐC · MAI THI</span>' +
         '<h1 class="hero-title">Mai thi? Đừng lo. Làm đúng 3 bước dưới đây.</h1>' +
         '<p class="hero-desc">Mỗi câu đều có giải thích "như nói với học sinh lớp 3", công thức từng bước và cảnh báo bẫy hay gặp.</p>' +
-        '<div class="progress-meta tabular"><span>Tiến độ tổng 5 đề</span><span>' + doneCount + "/" + totalQ + " câu (" + pct + "%)</span></div>" +
+        '<div class="progress-meta tabular"><span>Tiến độ tổng ' + examIds.length + ' đề</span><span>' + doneCount + "/" + totalQ + " câu (" + pct + "%)</span></div>" +
         '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="stats-row tabular">' +
           '<div class="stat-pill"><div class="stat-num">' + doneCount + '</div><div class="stat-label">Đã làm</div></div>' +
@@ -497,11 +591,14 @@
         "</div>" +
       "</section>" +
 
+      cramCardHtml +
+      gamesCardHtml +
+
       '<div class="quick-grid">' +
         '<div class="action-card">' +
           '<div>' +
             '<h3><span class="step-badge">1</span>Học nhanh 9 ý cốt lõi</h3>' +
-            '<p>12 phút nắm hết xương sống Vật lý 12 HK1 + Từ điển ký hiệu 1 phút (mol, N_A, bar, kPa…).</p>' +
+            '<p>12 phút nắm hết xương sống Vật lý 12 HK1 + Từ điển ký hiệu 1 phút (mol, Nₐ, bar, kPa…).</p>' +
           "</div>" +
           '<button type="button" class="btn btn-primary btn-full" id="btnGoCards">🃏 Mở 9 thẻ kiến thức</button>' +
         "</div>" +
@@ -514,20 +611,68 @@
         "</div>" +
       "</div>" +
 
-      '<div class="section-heading"><span><span class="step-badge">2</span>Luyện 5 đề Cuối kì 1 (140 câu)</span></div>' +
+      '<div class="section-heading"><span><span class="step-badge">2</span>Luyện ' + examIds.length + ' đề Cuối kì 1 (' + totalQ + ' câu)</span></div>' +
       '<div class="exam-list">' + examsHtml + "</div>" +
 
       '<div class="section-heading"><span><span class="step-badge">3</span>Lấp lỗ hổng</span></div>' +
       '<div class="action-card">' +
         '<div>' +
           '<h3>🔁 Ôn lại câu làm sai</h3>' +
-          '<p>' + (wrongCount > 0 ? ("Bạn đang có <strong>" + wrongCount + " câu</strong> từng làm sai hoặc thiếu ý. Ôn lại ngay để hết mất điểm oan!") : "Tuyệt vời! Hiện chưa có câu sai nào lưu lại. Hãy làm thử Đề 1 trước nhé.") + "</p>" +
+          '<p>' + (wrongCount > 0 ? ("Bạn đang có <strong>" + wrongCount + " câu</strong> từng làm sai hoặc thiếu ý. Ôn lại ngay để hết mất điểm oan!") : "Tuyệt vời! Hiện chưa có câu sai nào lưu lại. Hãy làm thử Đề 1 hoặc Đề 6 Tổng hợp trước nhé.") + "</p>" +
         "</div>" +
         '<button type="button" class="btn btn-secondary btn-full" id="btnDrillWrong" ' + (wrongCount === 0 ? "disabled" : "") + '>🎯 Luyện ngay ' + wrongCount + " câu sai</button>" +
       "</div>" +
-      (doneCount > 0 || Object.keys(progress.sessions || {}).length > 0
+      (doneCount > 0 || cramOk > 0 || Object.keys(progress.sessions || {}).length > 0
         ? '<div style="text-align:center;margin-top:16px"><button type="button" class="link-btn" id="btnResetAllProgress">🗑️ Xóa toàn bộ tiến độ để học lại từ đầu</button></div>'
         : "");
+
+    var btnG1 = document.getElementById("btnHomeGameReflex");
+    if (btnG1) {
+      btnG1.onclick = function () {
+        if (window.QUIZ_AUDIO) window.QUIZ_AUDIO.unlock();
+        state.view = "games";
+        syncHeaderForView();
+        stickyBar.classList.add("hidden");
+        appRoot.classList.remove("quiz-container");
+        window.QUIZ_GAMES.open(null);
+        window.scrollTo(0, 0);
+      };
+    }
+    var btnG2 = document.getElementById("btnHomeGameMatch");
+    if (btnG2) {
+      btnG2.onclick = function () {
+        if (window.QUIZ_AUDIO) window.QUIZ_AUDIO.unlock();
+        state.view = "games";
+        syncHeaderForView();
+        stickyBar.classList.add("hidden");
+        appRoot.classList.remove("quiz-container");
+        window.QUIZ_GAMES.open("match");
+        window.scrollTo(0, 0);
+      };
+    }
+
+    var btnCram1 = document.getElementById("btnCramTier1");
+    if (btnCram1) {
+      btnCram1.onclick = function () {
+        state.cram.tier = 1;
+        state.cram.group = 0;
+        state.cram.mode = "flip";
+        state.view = "cram";
+        render();
+        window.scrollTo(0, 0);
+      };
+    }
+    var btnCramAll = document.getElementById("btnCramAll");
+    if (btnCramAll) {
+      btnCramAll.onclick = function () {
+        state.cram.tier = "all";
+        state.cram.group = 0;
+        state.cram.mode = "flip";
+        state.view = "cram";
+        render();
+        window.scrollTo(0, 0);
+      };
+    }
 
     document.getElementById("btnGoCards").onclick = function () {
       state.view = "cards";
@@ -574,10 +719,11 @@
     var btnResetAll = document.getElementById("btnResetAllProgress");
     if (btnResetAll) {
       btnResetAll.onclick = function () {
-        if (window.confirm("Xóa toàn bộ tiến độ đã làm, điểm cao nhất và các bài đang làm dở của cả 5 đề?")) {
+        if (window.confirm("Xóa toàn bộ tiến độ đã làm, điểm cao nhất, tiến độ Học Vẹt 60 câu và các bài đang làm dở?")) {
           progress.mastery = {};
           progress.bestScores = {};
           progress.sessions = {};
+          progress.cramStatus = {};
           progress.activeSessionKey = null;
           saveProgress();
           renderHome();
@@ -639,6 +785,258 @@
         else startQuiz({ title: "Đề 1 · Luyện tập", examId: 1, mode: "practice", questions: DATA.exams[1].questions });
       };
     }
+  }
+
+  // ===== 2B. CRAM 60 VIEW (Học Vẹt 60 Câu Lõi: Lật thẻ & Dò bài trộn A-D) =====
+  function shuffleIndices(n) {
+    var arr = [];
+    for (var i = 0; i < n; i++) arr.push(i);
+    for (var j = n - 1; j > 0; j--) {
+      var r = Math.floor(Math.random() * (j + 1));
+      var tmp = arr[j]; arr[j] = arr[r]; arr[r] = tmp;
+    }
+    return arr;
+  }
+
+  function ensureCramDrillOrder(list, forceReshuffle) {
+    list.forEach(function (q) {
+      if (forceReshuffle || !state.cram.drillOrder[q.id]) {
+        state.cram.drillOrder[q.id] = shuffleIndices(q.options.length);
+      }
+    });
+  }
+
+  function getFilteredCram() {
+    var all = DATA.cram60 || [];
+    var cr = state.cram;
+    return all.filter(function (q) {
+      if (cr.group && q.group !== cr.group) return false;
+      if (cr.tier === 1 && q.tier !== 1) return false;
+      if (cr.tier === 2 && q.tier !== 2) return false;
+      if (cr.tier === "need" && progress.cramStatus[q.id] === "ok") return false;
+      return true;
+    });
+  }
+
+  function renderCram() {
+    var all = DATA.cram60 || [];
+    var groups = DATA.cramGroups || [];
+    var cr = state.cram;
+    var okTotal = all.filter(function (q) { return progress.cramStatus[q.id] === "ok"; }).length;
+    var needTotal = all.length - okTotal;
+    var t1Count = all.filter(function (q) { return q.tier === 1; }).length;
+    var t2Count = all.filter(function (q) { return q.tier === 2; }).length;
+
+    document.getElementById("quizHeaderTitle").textContent = "⚡ Học Vẹt · " + okTotal + "/" + all.length + " thuộc";
+    document.getElementById("quizHeaderSub").textContent = cr.mode === "drill" ? "Dò bài (đã trộn A–D)" : "Lật thẻ nhớ mẹo 1 dòng";
+    document.getElementById("topProgressFill").style.width = (all.length ? Math.round((okTotal / all.length) * 100) : 0) + "%";
+
+    var filtered = getFilteredCram();
+    if (cr.mode === "drill") ensureCramDrillOrder(filtered, false);
+
+    var groupOpts = '<option value="0"' + (cr.group === 0 ? " selected" : "") + '>Tất cả 6 nhóm dạng (' + all.length + " câu)</option>" +
+      groups.map(function (g) {
+        var cnt = all.filter(function (q) { return q.group === g.id; }).length;
+        return '<option value="' + g.id + '"' + (cr.group === g.id ? " selected" : "") + ">" + escapeHtml(g.name) + " (" + cnt + ")</option>";
+      }).join("");
+
+    var listHtml = "";
+    if (!filtered.length) {
+      listHtml =
+        '<div class="card" style="text-align:center;padding:24px 16px">' +
+          '<p style="margin:0 0 10px;font-weight:700">🎉 Tuyệt vời! Không còn câu nào chưa thuộc trong mục lọc này.</p>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btnCramShowAllTier">Xem lại toàn bộ ' + all.length + " câu</button>" +
+        "</div>";
+    } else if (cr.mode === "flip") {
+      listHtml = '<div class="cram-list">' + filtered.map(function (q) {
+        var st = progress.cramStatus[q.id] || "";
+        var isRev = cr.showAll || !!cr.revealed[q.id];
+        var cardCls = "cram-card" + (st === "ok" ? " status-ok" : st === "need" ? " status-need" : "");
+        var tierBadge = q.tier === 1
+          ? '<span class="tier-tag t1">🔥 Cứu nguy</span>'
+          : '<span class="tier-tag t2">🎯 Chốt 7–8+</span>';
+        var ansHtml = isRev
+          ? '<div class="cram-ans-box">✓ ' + renderRich(q.options[q.answer]) + "</div>" +
+            '<div class="cram-keyword">🔑 Mẹo: ' + escapeHtml(q.keyword) + "</div>" +
+            '<div class="cram-kid">🧒 ' + renderRich(q.explain.kid) + "</div>" +
+            (q.explain.formula ? '<div class="formula-box" style="margin-top:8px">' + renderFormulaBlock(q.explain.formula) + "</div>" : "") +
+            '<div class="cram-mark-row">' +
+              '<button type="button" class="cram-mark-btn' + (st === "ok" ? " active-ok" : "") + '" data-cram-mark="' + q.id + '" data-val="ok">✓ Đã thuộc</button>' +
+              '<button type="button" class="cram-mark-btn' + (st === "need" ? " active-need" : "") + '" data-cram-mark="' + q.id + '" data-val="need">✗ Chưa thuộc</button>' +
+            "</div>"
+          : '<button type="button" class="cram-reveal-btn" data-cram-flip="' + q.id + '">👆 Tự nhẩm rồi chạm để lật đáp án &amp; mẹo</button>';
+        return (
+          '<article class="' + cardCls + '">' +
+            '<div class="cram-meta">' +
+              '<span style="font-size:12.5px;font-weight:800;color:var(--primary-soft-text)">Câu ' + q.num + "</span>" +
+              tierBadge +
+            "</div>" +
+            '<div class="q-text" style="margin-bottom:6px">' + renderRich(q.question) + "</div>" +
+            ansHtml +
+          "</article>"
+        );
+      }).join("") + "</div>" +
+      '<div style="margin-top:14px">' +
+        '<button type="button" class="btn btn-primary btn-full" id="btnMicroDrill">⚡ Dò nhanh ' + filtered.length + " câu nhóm này (Trộn A–D)</button>" +
+      "</div>";
+    } else {
+      // Drill mode with SHUFFLED A-D options!
+      var letters = ["A", "B", "C", "D"];
+      var answeredInSet = 0, rightInSet = 0;
+      filtered.forEach(function (q) {
+        if (cr.drillAnswers[q.id] !== undefined) {
+          answeredInSet++;
+          if (cr.drillAnswers[q.id] === q.answer) rightInSet++;
+        }
+      });
+
+      listHtml =
+        '<div class="cram-toolbar">' +
+          '<span class="quiz-meta-pill tabular">Đã dò: ' + answeredInSet + "/" + filtered.length + " · Đúng " + rightInSet + "</span>" +
+          '<button type="button" class="btn btn-secondary btn-sm" id="btnReshuffleDrill">🔀 Trộn dò lại</button>' +
+        "</div>" +
+        '<div class="cram-list">' + filtered.map(function (q) {
+          var order = cr.drillOrder[q.id] || [0, 1, 2, 3];
+          var chosenOrig = cr.drillAnswers[q.id];
+          var isAnswered = chosenOrig !== undefined;
+          var tierBadge = q.tier === 1
+            ? '<span class="tier-tag t1">🔥 Cứu nguy</span>'
+            : '<span class="tier-tag t2">🎯 Chốt 7–8+</span>';
+          var optsHtml = '<div class="opt-list">' + order.map(function (origIdx, pos) {
+            var cls = "opt-btn";
+            var badge = "";
+            if (isAnswered) {
+              if (origIdx === q.answer) { cls += " correct"; badge = '<span class="opt-status">✓</span>'; }
+              else if (origIdx === chosenOrig) { cls += " wrong"; badge = '<span class="opt-status">✗</span>'; }
+            }
+            return (
+              '<button type="button" class="' + cls + '" data-drill-q="' + q.id + '" data-orig="' + origIdx + '" ' + (isAnswered ? "disabled" : "") + ">" +
+                '<span class="opt-key">' + letters[pos] + "</span>" +
+                '<span>' + renderRich(q.options[origIdx]) + "</span>" +
+                badge +
+              "</button>"
+            );
+          }).join("") + "</div>";
+          var expHtml = isAnswered
+            ? '<div class="cram-keyword">🔑 Mẹo: ' + escapeHtml(q.keyword) + "</div>" +
+              '<div class="cram-kid">🧒 ' + renderRich(q.explain.kid) + "</div>"
+            : "";
+          return (
+            '<article class="cram-card' + (isAnswered ? (chosenOrig === q.answer ? " status-ok" : " status-need") : "") + '">' +
+              '<div class="cram-meta">' +
+                '<span style="font-size:12.5px;font-weight:800;color:var(--primary-soft-text)">Câu ' + q.num + "</span>" +
+                tierBadge +
+              "</div>" +
+              '<div class="q-text" style="margin-bottom:10px">' + renderRich(q.question) + "</div>" +
+              optsHtml +
+              expHtml +
+            "</article>"
+          );
+        }).join("") + "</div>";
+    }
+
+    var flipBar = cr.mode === "flip"
+      ? '<div class="cram-toolbar">' +
+          '<span style="font-size:13px;font-weight:700;color:var(--text-muted)">Đang hiện: ' + filtered.length + " câu</span>" +
+          '<button type="button" class="btn ' + (cr.showAll ? "btn-accent" : "btn-secondary") + ' btn-sm" id="btnToggleRevealAll">' +
+            (cr.showAll ? "🙈 Ẩn đáp án để tự nhẩm" : "👁 Hiện hết đáp án") +
+          "</button>" +
+        "</div>"
+      : "";
+
+    appRoot.innerHTML =
+      '<div class="cram-controls">' +
+        '<div class="tabs-row" style="margin-bottom:0">' +
+          '<button type="button" class="tab-btn' + (cr.mode === "flip" ? " active" : "") + '" id="tabCramFlip">🃏 Lật thẻ</button>' +
+          '<button type="button" class="tab-btn' + (cr.mode === "drill" ? " active" : "") + '" id="tabCramDrill">🎯 Dò bài (Trộn)</button>' +
+        "</div>" +
+        '<div class="pill-row">' +
+          '<button type="button" class="filter-pill' + (cr.tier === 1 ? " active" : "") + '" data-cram-tier="1">🔥 Cứu nguy (' + t1Count + ")</button>" +
+          '<button type="button" class="filter-pill' + (cr.tier === 2 ? " active" : "") + '" data-cram-tier="2">🎯 Chốt 7–8+ (' + t2Count + ")</button>" +
+          '<button type="button" class="filter-pill' + (cr.tier === "all" ? " active" : "") + '" data-cram-tier="all">Tất cả (' + all.length + ")</button>" +
+          '<button type="button" class="filter-pill' + (cr.tier === "need" ? " active" : "") + '" data-cram-tier="need">✗ Chưa thuộc (' + needTotal + ")</button>" +
+        "</div>" +
+        '<select id="cramGroupSel" class="cram-select" aria-label="Lọc theo nhóm dạng">' + groupOpts + "</select>" +
+      "</div>" +
+      flipBar +
+      listHtml;
+
+    document.getElementById("tabCramFlip").onclick = function () { cr.mode = "flip"; renderCram(); };
+    document.getElementById("tabCramDrill").onclick = function () {
+      cr.mode = "drill";
+      ensureCramDrillOrder(getFilteredCram(), true);
+      cr.drillAnswers = {};
+      renderCram();
+    };
+    appRoot.querySelectorAll("[data-cram-tier]").forEach(function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute("data-cram-tier");
+        cr.tier = (v === "1" || v === "2") ? Number(v) : v;
+        renderCram();
+      };
+    });
+    document.getElementById("cramGroupSel").onchange = function (e) {
+      cr.group = Number(e.target.value);
+      renderCram();
+    };
+
+    var btnRevAll = document.getElementById("btnToggleRevealAll");
+    if (btnRevAll) btnRevAll.onclick = function () { cr.showAll = !cr.showAll; renderCram(); };
+
+    var btnShowAllTier = document.getElementById("btnCramShowAllTier");
+    if (btnShowAllTier) btnShowAllTier.onclick = function () { cr.tier = "all"; cr.group = 0; renderCram(); };
+
+    var btnMicro = document.getElementById("btnMicroDrill");
+    if (btnMicro) {
+      btnMicro.onclick = function () {
+        cr.mode = "drill";
+        cr.drillAnswers = {};
+        ensureCramDrillOrder(getFilteredCram(), true);
+        renderCram();
+        window.scrollTo(0, 0);
+      };
+    }
+
+    var btnReshuf = document.getElementById("btnReshuffleDrill");
+    if (btnReshuf) {
+      btnReshuf.onclick = function () {
+        cr.drillAnswers = {};
+        ensureCramDrillOrder(getFilteredCram(), true);
+        renderCram();
+        window.scrollTo(0, 0);
+      };
+    }
+
+    appRoot.querySelectorAll("[data-cram-flip]").forEach(function (b) {
+      b.onclick = function () {
+        cr.revealed[b.getAttribute("data-cram-flip")] = true;
+        renderCram();
+      };
+    });
+
+    appRoot.querySelectorAll("[data-cram-mark]").forEach(function (b) {
+      b.onclick = function () {
+        var qid = b.getAttribute("data-cram-mark");
+        var val = b.getAttribute("data-val");
+        progress.cramStatus[qid] = val;
+        saveProgress();
+        renderCram();
+      };
+    });
+
+    appRoot.querySelectorAll("[data-drill-q]").forEach(function (b) {
+      b.onclick = function () {
+        var qid = b.getAttribute("data-drill-q");
+        var origIdx = Number(b.getAttribute("data-orig"));
+        cr.drillAnswers[qid] = origIdx;
+        var qObj = all.find(function (x) { return x.id === qid; });
+        if (qObj) {
+          progress.cramStatus[qid] = (origIdx === qObj.answer) ? "ok" : "need";
+          saveProgress();
+        }
+        renderCram();
+      };
+    });
   }
 
   // ===== 3. QUIZ ENGINE =====
@@ -1433,8 +1831,10 @@
       saveProgress();
     }
     stopTimer();
+    if (window.QUIZ_GAMES) window.QUIZ_GAMES.cleanup();
     closeSheet();
     closeLightbox();
+    closeSubmitModal();
     state.view = "home";
     render();
     window.scrollTo(0, 0);
@@ -1450,17 +1850,41 @@
     renderQuiz();
   };
 
+  if (btnSound) {
+    btnSound.onclick = function () {
+      progress.soundOn = !(progress.soundOn !== false);
+      saveProgress();
+      syncSoundDom();
+      if (progress.soundOn && window.QUIZ_AUDIO) window.QUIZ_AUDIO.tap();
+    };
+  }
+
   document.getElementById("btnTheme").onclick = function () {
     applyTheme(progress.theme === "dark" ? "light" : "dark");
   };
 
-  // Re-render once KaTeX finishes deferred loading
+  // Bridge for games.js without breaking IIFE encapsulation
+  window.QUIZ_APP = {
+    getProgress: function () { return progress; },
+    saveProgress: saveProgress,
+    renderRich: renderRich,
+    escapeHtml: escapeHtml,
+    getExamIds: getExamIds,
+    goHome: handleGoHome,
+    setCompactHeader: setCompactHeader
+  };
+
+  // Re-render once KaTeX finishes deferred loading (never reset an active game round!)
   window.addEventListener("load", function () {
-    if (window.katex) render();
+    if (window.katex) {
+      if (state.view === "games" && window.QUIZ_GAMES && window.QUIZ_GAMES.isInActiveRound()) return;
+      render();
+    }
   });
 
   // Boot: auto-restore in-progress quiz if browser reloaded / iOS Safari refreshed tab!
   applyTheme(progress.theme || "light");
+  syncSoundDom();
   if (progress.activeSessionKey && progress.sessions && progress.sessions[progress.activeSessionKey]) {
     var savedAct = progress.sessions[progress.activeSessionKey];
     var exAct = DATA.exams[savedAct.examId];
