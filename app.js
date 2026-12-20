@@ -767,8 +767,13 @@
         var fCls = "tf-btn" + (userV === false ? " selected" : "") + (isChecked && trueV === false && userV !== false ? " correct-ans" : "");
         var itemExp = "";
         if (isChecked && q.explain_items && q.explain_items[st.key]) {
-          var mark = userV === trueV ? "✓ Bạn chọn đúng" : ("✗ Đáp án đúng: " + (trueV ? "ĐÚNG" : "SAI"));
-          itemExp = '<div class="tf-item-explain"><strong>' + mark + ".</strong> " + renderRich(q.explain_items[st.key].kid) + "</div>";
+          var rawKid = String(q.explain_items[st.key].kid || "")
+            .replace(/^\s*(ĐÚNG|SAI)(\s*\([^)]*\))?\s*[:.\-–—]\s*/i, "")
+            .trim();
+          var mark = userV === trueV
+            ? "✓ Đúng"
+            : ("✗ Sai (đáp án: " + (trueV ? "Đúng" : "Sai") + ")");
+          itemExp = '<div class="tf-item-explain"><strong>' + mark + "</strong> — " + renderRich(rawKid) + "</div>";
         }
         return (
           '<div class="' + rowCls + '">' +
@@ -823,25 +828,42 @@
     }
 
     // 4-Tier Explanation Panel (after check or in review mode)
+    // For Part II, each item a-d already shows its concise explanation inline, so keep the bottom block compact!
     var explainHtml = "";
     if (isChecked) {
       var ex = q.explain || {};
-      var extraBtn = "";
-      var extraBlock = "";
-      if (ex.kid_extra) {
-        var open = !!qz.extraOpen[q.id];
-        extraBtn = '<button type="button" class="btn btn-secondary btn-sm" id="btnKidExtra" style="margin-top:10px">' + (open ? "▲ Thu gọn" : "🤔 Chưa hiểu? Giải thích dễ hơn nữa") + "</button>";
-        if (open) {
-          extraBlock = '<div class="exp-extra">' + renderRich(ex.kid_extra) + "</div>";
+      var kidSection = "";
+      if (q.part === 2) {
+        var openP2 = !!qz.extraOpen[q.id];
+        if (ex.kid || ex.kid_extra) {
+          kidSection =
+            '<div class="exp-block exp-kid">' +
+              '<button type="button" class="btn btn-secondary btn-sm btn-full" id="btnKidExtra">' +
+                (openP2 ? "▲ Ẩn ví dụ tổng quát" : "🧒 Chưa hiểu? Xem ví dụ đời thường dễ hiểu") +
+              "</button>" +
+              (openP2 ? ('<div class="exp-extra" style="margin-top:10px">' + renderRich(ex.kid) + (ex.kid_extra ? ('<div style="margin-top:8px">' + renderRich(ex.kid_extra) + "</div>") : "") + "</div>") : "") +
+            "</div>";
         }
+      } else {
+        var extraBtn = "";
+        var extraBlock = "";
+        if (ex.kid_extra) {
+          var open = !!qz.extraOpen[q.id];
+          extraBtn = '<button type="button" class="btn btn-secondary btn-sm" id="btnKidExtra" style="margin-top:10px">' + (open ? "▲ Thu gọn" : "🤔 Chưa hiểu? Giải thích dễ hơn nữa") + "</button>";
+          if (open) {
+            extraBlock = '<div class="exp-extra">' + renderRich(ex.kid_extra) + "</div>";
+          }
+        }
+        kidSection =
+          '<div class="exp-block exp-kid">' +
+            '<div class="exp-title">🧒 Nói như lớp 3</div>' +
+            '<div>' + renderRich(ex.kid) + "</div>" +
+            extraBlock + extraBtn +
+          "</div>";
       }
 
       explainHtml = '<section class="explain-panel" aria-label="Lời giải chi tiết">' +
-        '<div class="exp-block exp-kid">' +
-          '<div class="exp-title">🧒 Nói như lớp 3</div>' +
-          '<div>' + renderRich(ex.kid) + "</div>" +
-          extraBlock + extraBtn +
-        "</div>" +
+        kidSection +
         (ex.formula ? '<div class="exp-block exp-formula"><div class="exp-title">📐 Công thức cần dùng</div><div style="padding-top:4px">' + renderFormulaBlock(ex.formula) + "</div></div>" : "") +
         (ex.steps && ex.steps.length ? '<div class="exp-block exp-steps"><div class="exp-title">🪜 Từng bước bấm máy</div><ol>' + ex.steps.map(function (st) { return "<li>" + renderRich(st) + "</li>"; }).join("") + "</ol></div>" : "") +
         (ex.trap ? '<div class="exp-block exp-trap"><div class="exp-title">⚠️ Cẩn thận bẫy</div><div>' + renderRich(ex.trap) + "</div></div>" : "") +

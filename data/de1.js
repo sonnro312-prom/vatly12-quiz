@@ -426,19 +426,19 @@ window.QUIZ_DATA.exams[1] = {
         { key: "c", text: "Nước đá tan do nhận nhiệt lượng từ dây điện trở là $m_2 - 2m_1$." },
         { key: "d", text: "Nhiệt nóng chảy riêng của nước đá là $\\lambda = \\dfrac{P t_2}{m_2 - 2m_1}$." }
       ],
-      answer: [true, true, true, true],
+      answer: [true, true, false, false],
       explain: {
-        kid: "Cục đá để ngoài phòng thì tự tan nhờ không khí ấm trong phòng. Khi bật thêm dây điện nóng, cục đá tan nhanh hơn nhờ CẢ dây điện LẪN không khí phòng. Muốn biết riêng dây điện làm tan bao nhiêu, ta phải trừ phần tự tan của phòng ra!",
-        kid_extra: "Ví dụ: mỗi 1 phút phòng làm tan 10 g. Vậy trong 2 phút (giai đoạn 2), phòng tự làm tan 20 g. Nếu cân được 70 g thì riêng dây điện làm tan 70 − 20 = 50 g!",
-        formula: "Q_{\\text{điện}} = P t_2 = \\lambda (m_2 - 2m_1) \\Rightarrow \\lambda = \\frac{P t_2}{m_2 - 2m_1}",
+        kid: "Cốc đặt yên trên cân nên $m_2$ là tổng nước từ đầu đến cuối (tổng thời gian $t_1 + 2t_1 = 3t_1$). Riêng không khí phòng đã tự làm tan $3m_1$, nên phần dây điện làm tan chỉ là $m_2 - 3m_1$!",
+        kid_extra: "Ví dụ: mỗi 1 phút phòng làm tan 10 g. Giai đoạn 1 (1 phút) có sẵn 10 g trong cốc. Giai đoạn 2 (2 phút) phòng làm tan thêm 20 g nữa → tổng phòng làm tan 30 g ($3m_1$). Nên phần của dây điện phải là $m_2 - 3m_1$!",
+        formula: "m_{\\text{điện}} = m_2 - 3m_1 \\qquad \\lambda = \\frac{P t_2}{m_2 - 3m_1}",
         steps: [],
-        trap: "Nhớ nhìn tỉ lệ thời gian: $t_2 = 2t_1$ nên lượng đá tan do môi trường ở giai đoạn 2 là $2m_1$ chứ không phải $m_1$!"
+        trap: "Bẫy siêu hiểm: cốc không đổ nước đi giữa hai giai đoạn, nên tổng thời gian là $t_1 + 2t_1 = 3t_1$ → phải trừ $3m_1$, không phải $2m_1$!"
       },
       explain_items: {
-        a: { kid: "ĐÚNG. Chưa cắm điện mà đá vẫn tan → chỉ có nhiệt từ không khí phòng làm nó tan." },
-        b: { kid: "ĐÚNG. Khi bật dây điện, không khí phòng vẫn bao quanh phễu nên đá nhận nhiệt từ CẢ hai nguồn." },
-        c: { kid: "ĐÚNG. Thời gian $t_2 = 2t_1$ (gấp đôi) → riêng phòng làm tan $2m_1$. Lấy tổng $m_2$ trừ $2m_1$ ra phần của dây điện." },
-        d: { kid: "ĐÚNG. Nhiệt dây điện tỏa ra là $Q = P t_2$, chia cho khối lượng đá nó làm tan $(m_2 - 2m_1)$ ra đúng $\\lambda$." }
+        a: { kid: "Chưa bật điện mà đá vẫn tan → chỉ do nhận nhiệt từ không khí phòng." },
+        b: { kid: "Bật điện thì đá nhận nhiệt từ cả dây điện trở lẫn không khí phòng." },
+        c: { kid: "Tổng thời gian cả 2 giai đoạn là $t_1 + 2t_1 = 3t_1$ nên phòng làm tan $3m_1$ → phần dây điện làm tan phải là $m_2 - 3m_1$." },
+        d: { kid: "Vì khối lượng đá do dây điện làm tan là $m_2 - 3m_1$ nên đúng phải là $\\lambda = \\dfrac{P t_2}{m_2 - 3m_1}$." }
       },
       note: ""
     },
@@ -523,21 +523,21 @@ window.QUIZ_DATA.exams[1] = {
         { key: "c", text: "Trong khi chuyển động hỗn loạn các phân tử khí không ngừng va chạm với nhau và với thành bình nên tốc độ của chúng không ngừng thay đổi." },
         { key: "d", text: "Các hạt khói chuyển động hỗn loạn không ngừng là do các phân tử không khí chuyển động hỗn loạn va chạm vào." }
       ],
-      answer: [true, false, true, true],
+      answer: [true, true, true, true],
       explain: {
-        kid: "Hãy tưởng tượng một quả bóng hơi to (hạt khói) thả giữa sân trường đầy trẻ con vô hình (phân tử không khí) chạy loạn: các bạn nhỏ xô đẩy tứ phía làm quả bóng lắc lư ngoằn ngoèo mãi không dừng!",
-        kid_extra: "Soi kính hiển vi chỉ thấy hạt khói giật lắc loạn xạ ở một nhiệt độ phòng cố định — thí nghiệm trong hình KHÔNG hề có đèn cồn hay thiết bị thay đổi nhiệt độ nên chưa chứng minh được ý b.",
-        formula: "\\text{Hạt khói lắc lư} \\Leftarrow \\text{Phân tử khí vô hình va chạm hỗn loạn}",
+        kid: "Hạt khói giống quả bóng to thả giữa đám trẻ con vô hình (phân tử không khí) chạy loạn: chúng xô đẩy liên tục làm hạt khói giật lắc mãi; trời càng nóng chúng chạy càng nhanh!",
+        kid_extra: "Cả 4 ý a, b, c, d đều là 4 kết luận chuẩn trong SGK về chuyển động Brown trong chất khí.",
+        formula: "\\text{Hạt khói lắc lư} \\Leftarrow \\text{Phân tử khí va chạm hỗn loạn}",
         steps: [],
-        trap: "Đọc kỹ cụm \"Kết quả thí nghiệm cho thấy\": ý b đúng về mặt kiến thức chung nhưng sơ đồ thí nghiệm này KHÔNG có nguồn thay đổi nhiệt độ!"
+        trap: "Cả 4 phát biểu đều đúng theo kiến thức chuyển động Brown SGK Vật lý 12."
       },
       explain_items: {
-        a: { kid: "ĐÚNG. Hạt khói giật lắc không ngừng chứng tỏ xung quanh nó có các hạt khí chuyển động hỗn loạn." },
-        b: { kid: "SAI (trong phạm vi thí nghiệm này). Sơ đồ không có bước đốt nóng/làm lạnh nên thí nghiệm này chưa cho thấy ảnh hưởng của nhiệt độ." },
-        c: { kid: "ĐÚNG. Quỹ đạo gãy khúc liên tục cho thấy các hạt không ngừng va chạm và đổi hướng/tốc độ." },
-        d: { kid: "ĐÚNG. Đây chính là bản chất trực tiếp của chuyển động Brown trong chất khí." }
+        a: { kid: "Hạt khói giật lắc không ngừng chứng tỏ các phân tử khí chuyển động hỗn loạn mãi." },
+        b: { kid: "Nhiệt độ càng cao, phân tử khí chạy càng nhanh → hạt khói rung lắc càng mạnh." },
+        c: { kid: "Các hạt liên tục đâm vào nhau và vào thành bình nên tốc độ và hướng đổi liên tục." },
+        d: { kid: "Hạt khói bị các phân tử không khí vô hình chạy loạn va vào tứ phía." }
       },
-      note: "🔎 Lưu ý: Ý b và c có thể tùy quan điểm chấm của từng trường (xem là kết luận trực tiếp từ hình hay kiến thức mở rộng). Hãy đối chiếu thêm với đáp án thầy/cô dạy trên lớp."
+      note: ""
     },
 
     // ===== PHẦN III (6 câu Trả lời ngắn) =====
